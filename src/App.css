@@ -79,9 +79,16 @@ button, select { font: inherit; color: inherit; }
   letter-spacing: -0.03em;
   max-width: 11em;
 }
-.now { margin-top: 10px; font-size: 16px; font-weight: 500; color: var(--ink-soft); }
-.now strong { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
-.now-feels { margin-left: 6px; }
+/* 지금 기온: 크게, 하지만 가는 굵기로 답보다 한 단계 아래 */
+.temp {
+  margin-top: 6px;
+  font-size: clamp(46px, 13vw, 56px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.now { margin-top: 8px; font-size: 16px; font-weight: 500; color: var(--ink-soft); }
 .range { font-size: 14px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 
 /* 커플은 하늘에 그림자와 함께 서 있고, 흰 시트는 발 아래 여백을 두고 시작한다 */

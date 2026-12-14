@@ -163,9 +163,11 @@ function Hero({ weather: w }: { weather: Weather }) {
   return (
     <div className="hero">
       <h1 className="answer">{outfit.headline}</h1>
+      <p className="temp" aria-label={`지금 ${Math.round(w.temp)}도`}>
+        {Math.round(w.temp)}°
+      </p>
       <p className="now">
-        {sky.text}, 지금 <strong>{Math.round(w.temp)}°</strong>
-        <span className="now-feels">체감 {Math.round(w.feelsLike)}°</span>
+        {sky.text} · 체감 {Math.round(w.feelsLike)}°
       </p>
       <p className="range">
         오늘 {Math.round(w.todayMin)}°~{Math.round(w.todayMax)}°, 강수 {w.rainChance}%
