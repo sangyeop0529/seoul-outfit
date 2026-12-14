@@ -119,14 +119,9 @@ export async function drawShareCard({ weather: w, outfit, placeName }: CardData)
   ctx.fillText(`오늘 ${Math.round(w.todayMin)}°~${Math.round(w.todayMax)}°, 강수 ${w.rainChance}%`, 80, y + 64)
   const textBottom = y + 120
 
-  // 5) 흰 언덕 (화면과 같은 완만한 곡선)
+  // 5) 흰 시트 (위쪽만 둥글게)
   ctx.fillStyle = '#fff'
-  ctx.beginPath()
-  ctx.moveTo(0, SHEET_TOP)
-  ctx.quadraticCurveTo(W / 2, SHEET_TOP - 112, W, SHEET_TOP) // 꼭대기는 SHEET_TOP - 56
-  ctx.lineTo(W, H)
-  ctx.lineTo(0, H)
-  ctx.closePath()
+  roundRect(ctx, 0, SHEET_TOP - 56, W, H - SHEET_TOP + 56, 56)
   ctx.fill()
 
   // 6) 커플: 발이 시트 경계에 닿게, 남은 높이에 맞춰 크기 조절
@@ -136,7 +131,7 @@ export async function drawShareCard({ weather: w, outfit, placeName }: CardData)
     if (img) break
   }
   if (img) {
-    const ground = SHEET_TOP - 56 + 26 // 언덕 꼭대기보다 살짝 안쪽에 발을 딛게
+    const ground = SHEET_TOP - 56 - 70 // 화면과 같이 발밑 그림자와 시트 사이에 여백
     // 기본 그림(400×480) 기준으로 사람 크기를 정하고, 우산 그림처럼 더 긴 그림은 위로만 길어지게 한다
     let scale = Math.min(660, ground - textBottom) / 480
     scale = Math.min(scale, (ground - textBottom) / img.naturalHeight) // 글자와 겹치면 줄임

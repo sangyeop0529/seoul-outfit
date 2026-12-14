@@ -29,7 +29,7 @@ button, select { font: inherit; color: inherit; }
 /* ===== 하늘 ===== */
 .sky {
   position: relative;
-  padding: 12px 20px 40px; /* 아래 40px는 언덕이 덮는 자리 */
+  padding: 12px 20px 56px; /* 발밑 그림자와 시트 사이 여백 (아래 28px는 시트가 덮음) */
   background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
   transition: background 0.6s ease;
 }
@@ -84,18 +84,18 @@ button, select { font: inherit; color: inherit; }
 .now-feels { margin-left: 6px; }
 .range { font-size: 14px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 
-/* 커플이 언덕 꼭대기에 서 있게: 발이 흰 언덕 안쪽으로 살짝 들어온다 */
-.figure { position: relative; display: flex; justify-content: center; margin-top: 4px; margin-bottom: -30px; }
+/* 커플은 하늘에 그림자와 함께 서 있고, 흰 시트는 발 아래 여백을 두고 시작한다 */
+.figure { position: relative; display: flex; justify-content: center; margin-top: 4px; }
 /* 너비를 고정하고 높이는 그림 비율대로: 우산 그림은 위로 더 길어서 사람 크기는 기본 그림과 같다 */
 .figure-img { display: block; width: min(62vw, 250px); height: auto; }
 .figure::after {
   /* 발밑 그림자 */
   content: '';
   position: absolute;
-  bottom: -4px;
+  bottom: -6px;
   left: 50%;
-  width: 170px;
-  height: 12px;
+  width: 180px;
+  height: 14px;
   transform: translateX(-50%);
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(29, 39, 64, 0.18), transparent);
@@ -112,9 +112,9 @@ button, select { font: inherit; color: inherit; }
 .sheet {
   position: relative;
   z-index: 1;
-  margin-top: -40px;
-  padding: 44px 20px 32px;
-  border-radius: 50% 50% 0 0 / 56px 56px 0 0; /* 위쪽을 완만한 언덕 모양으로 */
+  margin-top: calc(var(--sheet-radius) * -1);
+  padding: 24px 20px 32px;
+  border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
   background: var(--paper);
 }
 .notice { margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; background: #fff3f1; color: #b23b2e; font-size: 14px; }
