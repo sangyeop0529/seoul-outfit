@@ -4,7 +4,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', sans-serif;
   background: #f4f1ea;
   color: #222;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 ul { list-style: none; }
@@ -12,25 +12,21 @@ ul { list-style: none; }
 .app {
   max-width: 420px;
   margin: 0 auto;
-  padding: 24px 16px 40px;
+  padding: 16px 16px 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.header h1 { font-size: 20px; }
-
+/* 헤더 */
+.header { display: flex; align-items: center; justify-content: space-between; }
+.header h1 { font-size: 18px; }
 .refresh {
   border: 1px solid #ccc;
   background: #fff;
   border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 13px;
+  padding: 4px 12px;
+  font-size: 12px;
   cursor: pointer;
 }
 .refresh:disabled { opacity: 0.5; cursor: default; }
@@ -38,66 +34,60 @@ ul { list-style: none; }
 .card {
   background: #fff;
   border-radius: 20px;
-  padding: 24px;
+  padding: 16px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
-.weather { text-align: center; }
-.sky { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 16px; }
-.sky-icon { font-size: 28px; }
-.temp { font-size: 64px; font-weight: 700; line-height: 1.1; margin-top: 8px; }
-.feels { color: #666; }
-.meta {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 12px;
-  font-size: 13px;
-  color: #555;
-}
+/* 메인 카드: 왼쪽 날씨, 오른쪽 일러스트 */
+.hero-top { display: flex; align-items: center; gap: 8px; }
+.hero-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sky { font-size: 14px; color: #444; }
+.temp { font-size: 56px; font-weight: 700; line-height: 1; margin-top: 4px; }
+.feels { font-size: 14px; color: #666; }
+.meta { font-size: 12px; color: #888; margin-top: 6px; }
+.outfit-img { width: 46%; max-width: 180px; aspect-ratio: 1; object-fit: contain; flex-shrink: 0; }
 
-.outfit h2 { font-size: 22px; margin-bottom: 12px; }
-.items { display: flex; flex-wrap: wrap; gap: 8px; }
+.outfit { margin-top: 8px; }
+.outfit h2 { font-size: 20px; margin-bottom: 8px; }
+.items { display: flex; flex-wrap: wrap; gap: 6px; }
 .items li {
   background: #eef3ff;
   color: #2b4c9a;
   border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 14px;
+  padding: 4px 10px;
+  font-size: 13px;
 }
 .tips {
-  margin-top: 16px;
-  padding-top: 16px;
+  margin-top: 12px;
+  padding-top: 12px;
   border-top: 1px dashed #ddd;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 14px;
+  gap: 4px;
+  font-size: 13px;
 }
+
+/* 출퇴근 카드 */
+.commute { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.commute-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.commute-title { font-weight: 700; font-size: 14px; }
+.commute-title span { font-weight: 400; font-size: 12px; color: #888; margin-left: 4px; }
+.commute-temp { font-size: 18px; font-weight: 700; margin-top: 4px; }
+.commute-feels { font-size: 12px; font-weight: 400; color: #888; margin-left: 6px; }
+.commute-label { font-size: 13px; color: #555; }
+.commute-items { font-size: 12px; color: #2b4c9a; }
+.commute-rain { font-size: 12px; color: #2b6cb0; }
 
 .message { text-align: center; padding: 40px 0; color: #666; }
 .message.error { color: #c0392b; }
 
-.footer { text-align: center; font-size: 12px; color: #888; }
+.footer { text-align: center; font-size: 11px; color: #888; }
 .footer a { color: inherit; }
 
-.commute { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.commute-card { padding: 16px; display: flex; flex-direction: column; gap: 2px; }
-.commute-title { font-weight: 700; font-size: 15px; }
-.commute-title span { font-weight: 400; font-size: 12px; color: #888; margin-left: 4px; }
-.commute-temp { font-size: 18px; font-weight: 700; margin-top: 6px; }
-.commute-label { font-size: 13px; color: #555; }
-.commute-items { font-size: 13px; color: #2b4c9a; }
-.commute-rain { font-size: 12px; color: #2b6cb0; margin-top: 4px; }
-
-.outfit-img { display: block; width: 100%; max-width: 320px; aspect-ratio: 1; object-fit: contain; margin: 0 auto 16px; }
-.commute-feels { font-size: 12px; font-weight: 400; color: #888; margin-left: 6px; }
-
 /* 로딩 스켈레톤 */
-.skeleton { display: flex; flex-direction: column; gap: 16px; }
-.sk-weather { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.sk-commute { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.skeleton { display: flex; flex-direction: column; gap: 12px; }
+.skeleton .hero-info { gap: 10px; }
+.skeleton .commute-card { gap: 8px; }
 .sk {
   border-radius: 8px;
   background: linear-gradient(90deg, #eee 25%, #f6f6f6 50%, #eee 75%);
@@ -105,9 +95,9 @@ ul { list-style: none; }
   animation: sk-shine 1.2s infinite linear;
 }
 .sk-line { height: 14px; width: 100%; }
-.sk-line.short { width: 40%; }
-.sk-temp { width: 120px; height: 64px; }
-.sk-img { width: 100%; max-width: 320px; aspect-ratio: 1; margin: 16px auto; }
-.card > .sk-line + .sk-line { margin-top: 8px; }
+.sk-line.short { width: 50%; }
+.sk-temp { width: 90px; height: 56px; }
+.sk-img { width: 46%; max-width: 180px; aspect-ratio: 1; flex-shrink: 0; }
+.hero > .sk-line { margin-top: 12px; }
 @keyframes sk-shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }

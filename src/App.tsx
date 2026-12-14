@@ -78,33 +78,38 @@ function WeatherView({ weather: w }: { weather: Weather }) {
 
   return (
     <>
-      <section className="card weather">
-        <div className="sky">
-          <span className="sky-icon" aria-hidden>{sky.icon}</span>
-          <span>{sky.text}</span>
+      {/* 날씨 + 옷차림을 한 카드에: 모바일 첫 화면에 다 보이게 */}
+      <section className="card hero">
+        <div className="hero-top">
+          <div className="hero-info">
+            <p className="sky">
+              <span aria-hidden>{sky.icon}</span> {sky.text}
+            </p>
+            <p className="temp">{Math.round(w.temp)}°</p>
+            <p className="feels">체감 {Math.round(w.feelsLike)}°</p>
+            <p className="meta">
+              {Math.round(w.todayMin)}° / {Math.round(w.todayMax)}°
+              <br />
+              강수 {w.rainChance}% · 바람 {w.windSpeed.toFixed(1)}m/s
+            </p>
+          </div>
+          <img
+            className="outfit-img"
+            src={`/outfits/${outfit.image}.png`}
+            alt={`${outfit.label} 옷차림 일러스트`}
+            onError={(e) => (e.currentTarget.style.display = 'none')} // 이미지가 아직 없으면 숨김
+          />
         </div>
-        <p className="temp">{Math.round(w.temp)}°</p>
-        <p className="feels">체감 {Math.round(w.feelsLike)}°</p>
-        <ul className="meta">
-          <li>최저 {Math.round(w.todayMin)}° / 최고 {Math.round(w.todayMax)}°</li>
-          <li>강수확률 {w.rainChance}%</li>
-          <li>바람 {w.windSpeed.toFixed(1)}m/s</li>
-        </ul>
-      </section>
 
-      <section className="card outfit">
-        <h2>{outfit.label}</h2>
-        <img
-          className="outfit-img"
-          src={`/outfits/${outfit.image}.png`}
-          alt={`${outfit.label} 옷차림 일러스트`}
-          onError={(e) => (e.currentTarget.style.display = 'none')} // 이미지가 아직 없으면 숨김
-        />
-        <ul className="items">
-          {outfit.items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
+        <div className="outfit">
+          <h2>{outfit.label}</h2>
+          <ul className="items">
+            {outfit.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+
         {outfit.tips.length > 0 && (
           <ul className="tips">
             {outfit.tips.map((tip) => (
@@ -158,19 +163,20 @@ function CommuteCard({ title, hour, today }: { title: string; hour: HourForecast
 function Skeleton() {
   return (
     <div className="skeleton" aria-busy="true" aria-label="날씨를 불러오는 중">
-      <div className="card sk-weather">
-        <div className="sk sk-line short" />
-        <div className="sk sk-temp" />
-        <div className="sk sk-line" />
-      </div>
-      <div className="card">
-        <div className="sk sk-line short" />
-        <div className="sk sk-img" />
+      <div className="card hero">
+        <div className="hero-top">
+          <div className="hero-info">
+            <div className="sk sk-line short" />
+            <div className="sk sk-temp" />
+            <div className="sk sk-line" />
+          </div>
+          <div className="sk sk-img" />
+        </div>
         <div className="sk sk-line" />
       </div>
       <div className="commute">
-        <div className="card sk-commute"><div className="sk sk-line" /><div className="sk sk-line short" /></div>
-        <div className="card sk-commute"><div className="sk sk-line" /><div className="sk sk-line short" /></div>
+        <div className="card commute-card"><div className="sk sk-line" /><div className="sk sk-line short" /></div>
+        <div className="card commute-card"><div className="sk sk-line" /><div className="sk sk-line short" /></div>
       </div>
     </div>
   )
