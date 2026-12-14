@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import type { DayForecast, HourForecast, Weather } from './types'
+import type { Condition, DayForecast, HourForecast, Weather } from './types'
 import { fetchWeatherAuto, fetchWeekly } from './lib/weather'
 import { describeWeather, isSnow } from './lib/weatherCode'
 import { getCondition, getTier, recommendOutfit } from './lib/outfit'
@@ -103,11 +103,12 @@ export default function App() {
 
   const sky: Sky = weather ? skyFor(weather.temp, getCondition(weather)) : { top: '#B9C3D3', bottom: '#EEF1F5' }
   const condition = weather ? getCondition(weather) : 'clear'
+  const fxKind = weather ? pickFx(weather, condition) : null
 
   return (
     <div className="page" style={{ '--sky-top': sky.top, '--sky-bottom': sky.bottom } as CSSProperties}>
       <section className="sky">
-        {condition !== 'clear' && <WeatherFx kind={condition} />}
+        {fxKind && <WeatherFx kind={fxKind} />}
 
         <header className="bar">
           <label className="place">
@@ -320,8 +321,60 @@ const DROPS = Array.from({ length: 24 }, (_, i) => ({
   duration: (0.9 + ((i * 0.29) % 0.7)).toFixed(2),
 }))
 
-/** 하늘 전체에 내리는 비·눈 */
-function WeatherFx({ kind }: { kind: 'rain' | 'snow' }) {
+type FxKind = 'rain' | 'snow' | 'wind' | 'sun'
+
+/** 효과는 한 번에 하나만: 비·눈 > 바람 > 햇빛 */
+function pickFx(w: Weather, condition: Condition): FxKind | null {
+  if (condition !== 'clear') return condition
+  if (w.windSpeed >= 7) return 'wind'
+  const hour = new Date().getHours()
+  if (w.code <= 1 && w.temp >= 23 && hour >= 7 && hour < 18) return 'sun'
+  return null
+}
+
+const GUSTS = [
+  { top: 14, width: 90, delay: 0, duration: 3.2 },
+  { top: 30, width: 140, delay: 1.1, duration: 3.8 },
+  { top: 46, width: 70, delay: 2.3, duration: 2.9 },
+  { top: 62, width: 120, delay: 0.6, duration: 3.5 },
+  { top: 78, width: 80, delay: 1.8, duration: 3.1 },
+]
+const LEAVES = [
+  { top: 24, delay: 0.4, duration: 5.5 },
+  { top: 52, delay: 2.6, duration: 6.2 },
+  { top: 70, delay: 4.1, duration: 5.8 },
+]
+
+/** 하늘 전체에 깔리는 날씨 효과 */
+function WeatherFx({ kind }: { kind: FxKind }) {
+  if (kind === 'sun') {
+    return (
+      <div className="fx fx-sun" aria-hidden>
+        <span className="sun-glow" />
+        <span className="sun-rays" />
+      </div>
+    )
+  }
+  if (kind === 'wind') {
+    return (
+      <div className="fx fx-wind" aria-hidden>
+        {GUSTS.map((g, i) => (
+          <span
+            key={`g${i}`}
+            className="gust"
+            style={{ top: `${g.top}%`, width: g.width, animationDelay: `${g.delay}s`, animationDuration: `${g.duration}s` }}
+          />
+        ))}
+        {LEAVES.map((l, i) => (
+          <span
+            key={`l${i}`}
+            className="leaf"
+            style={{ top: `${l.top}%`, animationDelay: `${l.delay}s`, animationDuration: `${l.duration}s` }}
+          />
+        ))}
+      </div>
+    )
+  }
   return (
     <div className={`fx fx-${kind}`} aria-hidden>
       {DROPS.map((d, i) => (

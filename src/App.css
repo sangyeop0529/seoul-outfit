@@ -108,6 +108,37 @@ button, select { font: inherit; color: inherit; }
 .fx-snow span { width: 7px; height: 7px; border-radius: 50%; background: #fff; opacity: 0.9; animation: fall linear infinite; }
 @keyframes fall { to { transform: translateY(560px); } }
 
+/* 햇빛: 오른쪽 위에서 은은하게 일렁이는 빛 */
+.fx-sun .sun-glow { top: -120px; right: -120px; width: 320px; height: 320px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 250, 225, 0.85) 0%, rgba(255, 240, 200, 0.35) 40%, rgba(255, 240, 200, 0) 70%);
+  animation: glow 6s ease-in-out infinite alternate; }
+.fx-sun .sun-rays { top: -300px; right: -300px; width: 600px; height: 600px;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.16) 0deg 5deg, rgba(255, 255, 255, 0) 5deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 0%, transparent 62%); mask: radial-gradient(circle, #000 0%, transparent 62%);
+  animation: rays 60s linear infinite; }
+@keyframes glow { from { opacity: 0.7; transform: scale(0.96); } to { opacity: 1; transform: scale(1.04); } }
+@keyframes rays { to { transform: rotate(360deg); } }
+
+/* 바람: 가로로 스치는 얇은 선과 나뭇잎 */
+.fx-wind .gust { left: 0; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0));
+  animation: gust ease-in-out infinite; opacity: 0; }
+.fx-wind .leaf { left: 0; width: 10px; height: 6px; border-radius: 10px 0 10px 0; background: rgba(120, 160, 90, 0.75);
+  animation: leaf linear infinite; opacity: 0; }
+@keyframes gust {
+  0% { transform: translateX(-160px); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateX(110vw); opacity: 0; }
+}
+@keyframes leaf {
+  0% { transform: translate(-20px, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  50% { transform: translate(55vw, 18px) rotate(220deg); }
+  90% { opacity: 1; }
+  100% { transform: translate(110vw, -6px) rotate(420deg); opacity: 0; }
+}
+
 /* ===== 시트 ===== */
 .sheet {
   position: relative;
@@ -181,6 +212,8 @@ button, select { font: inherit; color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   .fx { display: none; }
+  .fx.fx-sun { display: block; }
+  .fx-sun span { animation: none; }
   .sk, .spin { animation: none; }
   .sky { transition: none; }
 }
