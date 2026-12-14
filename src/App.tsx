@@ -274,6 +274,9 @@ function CommuteCol({ title, hour, today }: { title: string; hour: HourForecast;
   )
 }
 
+/** 좁은 칸에 들어가도록 줄인 옷 이름 */
+const SHORT_WEAR: Record<string, string> = { 트렌치코트: '트렌치', '얇은 가디건': '가디건', '얇은 니트': '니트' }
+
 /** 이번 주 하루: 그날의 하늘 색 조각 + 요일 + 대표 옷 + 기온 */
 function WeekDay({ day }: { day: DayForecast }) {
   const [y, m, d] = day.date.split('-').map(Number)
@@ -283,14 +286,14 @@ function WeekDay({ day }: { day: DayForecast }) {
   const cond = isSnow(day.code) ? 'snow' : day.rainChance >= 50 ? 'rain' : 'clear'
   return (
     <li className="day">
-      <span className="day-sky" style={{ background: skyCss(skyFor(avg, cond)) }} aria-hidden>
-        {cond === 'rain' ? '☂' : cond === 'snow' ? '❄' : ''}
+      <span className="day-sky" style={{ background: skyCss(skyFor(avg, cond)) }}>
+        <WeatherGlyph code={day.code} cond={cond} />
       </span>
       <span className="day-name">
         {weekday}
         <small>{d}일</small>
       </span>
-      <span className="day-wear">{tier.items[0]}</span>
+      <span className="day-wear">{SHORT_WEAR[tier.items[0]] ?? tier.items[0]}</span>
       <span className="day-temp">
         {Math.round(day.min)}°/{Math.round(day.max)}°
       </span>
@@ -394,3 +397,43 @@ const RefreshIcon = ({ spinning }: { spinning: boolean }) => (
     <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4" />
   </svg>
 )
+
+/** 이번 주 날씨 아이콘: 앱 아이콘과 같은 둥근 선 스타일 */
+function WeatherGlyph({ code, cond }: { code: number; cond: 'clear' | 'rain' | 'snow' }) {
+  const props = { ...iconProps, width: 22, height: 22, strokeWidth: 1.8 }
+  const cloud = <path d="M7 17h10a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 7 10a3.5 3.5 0 0 0 0 7z" />
+  if (cond === 'snow')
+    return (
+      <svg {...props} aria-label="눈">
+        <path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" />
+        <path d="m10 4.5 2 1.5 2-1.5M10 19.5l2-1.5 2 1.5" />
+      </svg>
+    )
+  if (cond === 'rain')
+    return (
+      <svg {...props} aria-label="비">
+        <path d="M7 14h10a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 7 7a3.5 3.5 0 0 0 0 7z" />
+        <path d="M9 17.5 8 20M13 17.5 12 20M17 17.5 16 20" />
+      </svg>
+    )
+  if (code === 0)
+    return (
+      <svg {...props} aria-label="맑음">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+      </svg>
+    )
+  if (code <= 2)
+    return (
+      <svg {...props} aria-label="구름 조금">
+        <circle cx="9" cy="8" r="3" />
+        <path d="M9 2.5v1M3.5 8h1M5.1 4.1l.7.7M12.9 4.1l-.7.7" />
+        <path d="M9 19h8a3.5 3.5 0 0 0 .4-7A4.8 4.8 0 0 0 9 13a3 3 0 0 0 0 6z" />
+      </svg>
+    )
+  return (
+    <svg {...props} aria-label="흐림">
+      {cloud}
+    </svg>
+  )
+}
