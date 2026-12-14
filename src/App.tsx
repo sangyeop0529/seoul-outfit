@@ -4,7 +4,6 @@ import { fetchWeatherAuto, fetchWeekly } from './lib/weather'
 import { describeWeather, isSnow } from './lib/weatherCode'
 import { getCondition, getTier, recommendOutfit } from './lib/outfit'
 import { skyCss, skyFor, type Sky } from './lib/sky'
-import { shareCard } from './lib/shareCard'
 import { CITIES, loadSavedPlace, nearestCityName, savePlace, type Place } from './data/cities'
 
 type Status = 'loading' | 'error' | 'done'
@@ -19,7 +18,6 @@ export default function App() {
   const [status, setStatus] = useState<Status>('loading')
   const [error, setError] = useState('')
   const [locating, setLocating] = useState(false)
-  const [sharing, setSharing] = useState(false)
   const lastLoadedAt = useRef(0) // 마지막으로 날씨를 받은 시각 (ms)
   const requestId = useRef(0) // 늦게 도착한 이전 요청 결과를 버리기 위한 번호
 
@@ -98,19 +96,6 @@ export default function App() {
     )
   }
 
-  const share = async () => {
-    if (!weather) return
-    setSharing(true)
-    try {
-      await shareCard({ weather, outfit: recommendOutfit(weather), placeName: place.name })
-    } catch {
-      setError('공유 이미지를 만들지 못했어요.')
-      setStatus('error')
-    } finally {
-      setSharing(false)
-    }
-  }
-
   const alertLocation = (msg: string) => {
     setError(msg)
     setStatus('error')
@@ -148,9 +133,6 @@ export default function App() {
           <div className="bar-actions">
             <button className="icon-btn" onClick={useMyLocation} disabled={locating} aria-label="내 위치로 보기" title="내 위치">
               <LocateIcon />
-            </button>
-            <button className="icon-btn" onClick={share} disabled={!weather || sharing} aria-label="오늘 옷차림 공유" title="공유">
-              <ShareIcon />
             </button>
             <button className="icon-btn" onClick={() => load()} disabled={status === 'loading'} aria-label="날씨 새로고침" title="새로고침">
               <RefreshIcon spinning={status === 'loading' && !!weather} />
@@ -275,7 +257,7 @@ function CommuteCol({ title, hour, today }: { title: string; hour: HourForecast;
 }
 
 /** 좁은 칸에 들어가도록 줄인 옷 이름 */
-const SHORT_WEAR: Record<string, string> = { 트렌치코트: '트렌치', '얇은 가디건': '가디건', '얇은 니트': '니트' }
+const SHORT_WEAR: Record<string, string> = { 트렌치코트: '트렌치' }
 
 /** 이번 주 하루: 그날의 하늘 색 조각 + 요일 + 대표 옷 + 기온 */
 function WeekDay({ day }: { day: DayForecast }) {
@@ -384,12 +366,6 @@ const LocateIcon = () => (
     <circle cx="12" cy="12" r="7" />
     <circle cx="12" cy="12" r="2" />
     <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-  </svg>
-)
-const ShareIcon = () => (
-  <svg {...iconProps}>
-    <path d="M12 15V3M7 8l5-5 5 5" />
-    <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
   </svg>
 )
 const RefreshIcon = ({ spinning }: { spinning: boolean }) => (
