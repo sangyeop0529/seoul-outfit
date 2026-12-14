@@ -1,7 +1,7 @@
 {
-  "name": "오늘 서울, 뭐 입지?",
+  "name": "오늘 뭐 입지?",
   "short_name": "뭐 입지",
-  "description": "서울 날씨에 맞는 오늘의 옷차림을 알려드려요.",
+  "description": "우리 동네 날씨에 맞는 오늘의 옷차림을 알려드려요.",
   "lang": "ko",
   "start_url": "/",
   "scope": "/",

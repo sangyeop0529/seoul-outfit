@@ -1,11 +1,8 @@
 import type { HourForecast, Weather } from '../types'
 
-// 서울시청 좌표
-const SEOUL = { lat: 37.5665, lon: 126.978 }
-
-const URL =
+const buildUrl = (lat: number, lon: number) =>
   'https://api.open-meteo.com/v1/forecast' +
-  `?latitude=${SEOUL.lat}&longitude=${SEOUL.lon}` +
+  `?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` +
   '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m' +
   '&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code' +
   '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
@@ -36,8 +33,8 @@ interface OpenMeteoResponse {
   }
 }
 
-export async function fetchSeoulWeather(signal?: AbortSignal): Promise<Weather> {
-  const res = await fetch(URL, { signal })
+export async function fetchWeather(lat: number, lon: number, signal?: AbortSignal): Promise<Weather> {
+  const res = await fetch(buildUrl(lat, lon), { signal })
   if (!res.ok) throw new Error(`날씨 정보를 불러오지 못했어요 (${res.status})`)
 
   const data: OpenMeteoResponse = await res.json()

@@ -102,3 +102,26 @@ ul { list-style: none; }
 .hero > .sk-line { margin-top: 12px; }
 @keyframes sk-shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+
+/* 지역 선택 */
+.place-bar { display: flex; gap: 8px; }
+.place-select {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  background: #fff;
+  color: #222;
+}
+.locate {
+  flex-shrink: 0;
+  font-size: 14px;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+}
+.locate:disabled { opacity: 0.6; cursor: default; }

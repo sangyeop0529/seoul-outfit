@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { HourForecast, Weather } from './types'
-import { fetchSeoulWeather } from './lib/weather'
+import { fetchWeather } from './lib/weather'
 import { describeWeather } from './lib/weatherCode'
 import { getTier, recommendOutfit } from './lib/outfit'
+import { CITIES, loadSavedPlace, nearestCityName, savePlace, type Place } from './data/cities'
 
 type Status = 'loading' | 'error' | 'done'
 
@@ -10,26 +11,35 @@ type Status = 'loading' | 'error' | 'done'
 const STALE_MS = 10 * 60 * 1000 // 10분
 
 export default function App() {
+  const [place, setPlace] = useState<Place>(loadSavedPlace)
   const [weather, setWeather] = useState<Weather | null>(null)
   const [status, setStatus] = useState<Status>('loading')
   const [error, setError] = useState('')
+  const [locating, setLocating] = useState(false)
   const lastLoadedAt = useRef(0) // 마지막으로 날씨를 받은 시각 (ms)
+  const requestId = useRef(0) // 늦게 도착한 이전 요청 결과를 버리기 위한 번호
 
-  const load = useCallback((signal?: AbortSignal) => {
-    setStatus('loading')
-    fetchSeoulWeather(signal)
-      .then((w) => {
-        setWeather(w)
-        setStatus('done')
-        lastLoadedAt.current = Date.now()
-      })
-      .catch((e: unknown) => {
-        if (signal?.aborted) return // 화면을 떠나서 취소된 요청은 무시
-        setError(e instanceof Error ? e.message : '알 수 없는 오류')
-        setStatus('error')
-      })
-  }, [])
+  const load = useCallback(
+    (signal?: AbortSignal) => {
+      const id = ++requestId.current
+      setStatus('loading')
+      fetchWeather(place.lat, place.lon, signal)
+        .then((w) => {
+          if (id !== requestId.current) return // 그 사이 지역이 바뀌었으면 무시
+          setWeather(w)
+          setStatus('done')
+          lastLoadedAt.current = Date.now()
+        })
+        .catch((e: unknown) => {
+          if (signal?.aborted || id !== requestId.current) return
+          setError(e instanceof Error ? e.message : '알 수 없는 오류')
+          setStatus('error')
+        })
+    },
+    [place],
+  )
 
+  // 처음 열 때, 그리고 지역이 바뀔 때마다 날씨 받기
   useEffect(() => {
     const controller = new AbortController()
     load(controller.signal)
@@ -47,14 +57,71 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [load])
 
+  const changePlace = (next: Place) => {
+    setWeather(null) // 이전 지역 날씨가 새 지역 이름으로 잠깐 보이지 않게 (스켈레톤 표시)
+    setPlace(next)
+    savePlace(next)
+  }
+
+  const useMyLocation = () => {
+    if (!navigator.geolocation) {
+      alertLocation('이 브라우저는 위치 기능을 지원하지 않아요.')
+      return
+    }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocating(false)
+        changePlace({
+          id: 'gps',
+          name: `내 위치 (${nearestCityName(coords.latitude, coords.longitude)} 근처)`,
+          lat: coords.latitude,
+          lon: coords.longitude,
+        })
+      },
+      () => {
+        setLocating(false)
+        alertLocation('위치를 가져오지 못했어요. 위치 권한을 확인하거나 도시를 직접 골라 주세요.')
+      },
+      { timeout: 10000, maximumAge: 10 * 60 * 1000 },
+    )
+  }
+
+  const alertLocation = (msg: string) => {
+    setError(msg)
+    setStatus('error')
+  }
+
   return (
     <main className="app">
       <header className="header">
-        <h1>오늘 서울, 뭐 입지?</h1>
+        <h1>오늘 뭐 입지?</h1>
         <button className="refresh" onClick={() => load()} disabled={status === 'loading'}>
           새로고침
         </button>
       </header>
+
+      <div className="place-bar">
+        <select
+          className="place-select"
+          aria-label="지역 선택"
+          value={place.id}
+          onChange={(e) => {
+            const city = CITIES.find((c) => c.id === e.target.value)
+            if (city) changePlace(city)
+          }}
+        >
+          {place.id === 'gps' && <option value="gps">{place.name}</option>}
+          {CITIES.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <button className="locate" onClick={useMyLocation} disabled={locating}>
+          {locating ? '찾는 중…' : '📍 내 위치'}
+        </button>
+      </div>
 
       {status === 'loading' && !weather && <Skeleton />}
 
@@ -62,16 +129,16 @@ export default function App() {
         <p className="message error">
           {error}
           <br />
-          잠시 후 새로고침을 눌러 주세요.
+          잠시 후 다시 시도해 주세요.
         </p>
       )}
 
-      {weather && <WeatherView weather={weather} />}
+      {weather && <WeatherView weather={weather} placeName={place.name} />}
     </main>
   )
 }
 
-function WeatherView({ weather: w }: { weather: Weather }) {
+function WeatherView({ weather: w, placeName }: { weather: Weather; placeName: string }) {
   const sky = describeWeather(w.code)
   const outfit = recommendOutfit(w)
   const time = w.updatedAt.slice(11, 16) // "2026-12-14T11:30" → "11:30"
@@ -133,7 +200,7 @@ function WeatherView({ weather: w }: { weather: Weather }) {
       </section>
 
       <footer className="footer">
-        {time} 기준 · 서울시청 · 날씨 데이터 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
+        {time} 기준 · {placeName} · 날씨 데이터 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
       </footer>
     </>
   )
