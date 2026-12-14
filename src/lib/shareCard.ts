@@ -1,9 +1,14 @@
 import type { Outfit, Weather } from '../types'
 import { describeWeather } from './weatherCode'
+import { skyFor } from './sky'
 
 const W = 1080
 const H = 1350 // 4:5 세로 (카톡·인스타에서 잘리지 않는 비율)
-const FONT = `-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif`
+const FONT = `'SUIT Variable', 'SUIT', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif`
+const INK = '#1d2740'
+const INK_SOFT = '#55607a'
+const INK_FAINT = '#8b93a6'
+const SHEET_TOP = 960 // 하늘과 흰 시트가 만나는 높이 (커플이 서는 땅)
 const SITE = 'seoul-outfit.vercel.app'
 
 interface CardData {
@@ -50,119 +55,129 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
   return lines
 }
 
-/** 공유 카드는 정지 이미지라 애니메이션 대신 빗방울·눈송이를 고정으로 그린다 */
-function drawWeatherDots(ctx: CanvasRenderingContext2D, kind: 'rain' | 'snow', x: number, y: number, w: number, h: number) {
+/** 공유 카드는 정지 이미지라 애니메이션 대신 하늘에 빗방울·눈송이를 고정으로 그린다 */
+function drawWeatherDots(ctx: CanvasRenderingContext2D, kind: 'rain' | 'snow') {
   ctx.save()
-  for (let i = 0; i < 22; i++) {
-    // 고정된 흩뿌림 위치 (매번 같은 카드가 나오게)
-    const px = x + ((i * 37) % 100) / 100 * w
-    const py = y + ((i * 53 + 11) % 100) / 100 * h * 0.9
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)'
+  ctx.lineWidth = 5
+  ctx.lineCap = 'round'
+  for (let i = 0; i < 34; i++) {
+    const px = (((i * 37) % 100) / 100) * W
+    const py = 40 + (((i * 53 + 11) % 100) / 100) * (SHEET_TOP - 80)
     if (kind === 'rain') {
-      ctx.strokeStyle = 'rgba(110, 150, 210, 0.55)'
-      ctx.lineWidth = 4
-      ctx.lineCap = 'round'
       ctx.beginPath()
       ctx.moveTo(px, py)
-      ctx.lineTo(px - 4, py + 26)
+      ctx.lineTo(px, py + 30)
       ctx.stroke()
     } else {
-      ctx.fillStyle = '#c6d4e6'
       ctx.beginPath()
-      ctx.arc(px, py, 7, 0, Math.PI * 2)
+      ctx.arc(px, py, 8, 0, Math.PI * 2)
       ctx.fill()
     }
   }
   ctx.restore()
 }
 
-/** 공유용 이미지 생성 */
+/** 공유용 이미지 생성: 앱 화면과 같은 구성 (하늘 + 한 줄 답 + 시트 위에 선 커플) */
 export async function drawShareCard({ weather: w, outfit, placeName }: CardData): Promise<Blob> {
+  await document.fonts?.ready // 웹 글꼴(SUIT)이 로드된 뒤에 그려야 글꼴이 맞다
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')!
-  const sky = describeWeather(w.code)
+  const sky = skyFor(w.temp, outfit.condition)
+  const now = describeWeather(w.code)
+  ctx.textBaseline = 'top'
 
-  // 배경 + 흰 카드
-  ctx.fillStyle = '#f4f1ea'
+  // 1) 하늘
+  const grad = ctx.createLinearGradient(0, 0, 0, SHEET_TOP)
+  grad.addColorStop(0, sky.top)
+  grad.addColorStop(1, sky.bottom)
+  ctx.fillStyle = grad
   ctx.fillRect(0, 0, W, H)
+  if (outfit.condition !== 'clear') drawWeatherDots(ctx, outfit.condition)
+
+  // 2) 상단: 지역·날짜
+  ctx.fillStyle = INK
+  ctx.font = `700 36px ${FONT}`
+  ctx.fillText(`${placeName}, ${dateLabel(w.updatedAt)}`, 80, 80)
+
+  // 3) 한 줄 답 (길면 두 줄)
+  ctx.font = `800 88px ${FONT}`
+  let y = 160
+  for (const line of wrapText(ctx, outfit.headline, W - 160).slice(0, 2)) {
+    ctx.fillText(line, 76, y)
+    y += 104
+  }
+
+  // 4) 지금 날씨
+  ctx.fillStyle = INK_SOFT
+  ctx.font = `500 40px ${FONT}`
+  ctx.fillText(`${now.text}, 지금 ${Math.round(w.temp)}° 체감 ${Math.round(w.feelsLike)}°`, 80, y + 8)
+  ctx.font = `500 34px ${FONT}`
+  ctx.fillText(`오늘 ${Math.round(w.todayMin)}°~${Math.round(w.todayMax)}°, 강수 ${w.rainChance}%`, 80, y + 64)
+  const textBottom = y + 120
+
+  // 5) 흰 시트 (위쪽만 둥글게)
   ctx.fillStyle = '#fff'
-  roundRect(ctx, 60, 60, W - 120, H - 180, 48)
+  roundRect(ctx, 0, SHEET_TOP - 56, W, H - SHEET_TOP + 56, 56)
   ctx.fill()
 
-  // 제목 줄
-  ctx.fillStyle = '#222'
-  ctx.font = `700 52px ${FONT}`
-  ctx.textBaseline = 'top'
-  ctx.fillText('오늘 뭐 입지?', 120, 120)
-  ctx.fillStyle = '#888'
-  ctx.font = `400 36px ${FONT}`
-  ctx.fillText(`${placeName} · ${dateLabel(w.updatedAt)}`, 120, 190)
-
-  // 왼쪽: 날씨
-  ctx.fillStyle = '#444'
-  ctx.font = `400 40px ${FONT}`
-  ctx.fillText(`${sky.icon} ${sky.text}`, 120, 300)
-  ctx.fillStyle = '#222'
-  ctx.font = `700 200px ${FONT}`
-  ctx.fillText(`${Math.round(w.temp)}°`, 110, 360)
-  ctx.fillStyle = '#666'
-  ctx.font = `400 40px ${FONT}`
-  ctx.fillText(`체감 ${Math.round(w.feelsLike)}°`, 120, 590)
-  ctx.fillStyle = '#888'
-  ctx.font = `400 34px ${FONT}`
-  ctx.fillText(`${Math.round(w.todayMin)}° / ${Math.round(w.todayMax)}°`, 120, 650)
-  ctx.fillText(`강수 ${w.rainChance}%`, 120, 700)
-
-  // 오른쪽: 일러스트 (5:6)
+  // 6) 커플: 발이 시트 경계에 닿게, 남은 높이에 맞춰 크기 조절
   let img: HTMLImageElement | null = null
   for (const name of outfit.images) {
     img = await loadImage(`/outfits/${name}.png`)
     if (img) break
   }
-  if (img) ctx.drawImage(img, 540, 270, 420, 504)
-  if (outfit.condition !== 'clear') drawWeatherDots(ctx, outfit.condition, 540, 270, 420, 504)
-
-  // 옷차림 단계 + 옷 태그
-  ctx.fillStyle = '#222'
-  ctx.font = `700 64px ${FONT}`
-  ctx.fillText(outfit.label, 120, 800)
-
-  ctx.font = `500 34px ${FONT}`
-  let x = 120
-  let y = 890
-  for (const item of outfit.items) {
-    const tw = ctx.measureText(item).width + 48
-    if (x + tw > W - 120) {
-      x = 120
-      y += 70
-    }
-    ctx.fillStyle = '#eef3ff'
-    roundRect(ctx, x, y, tw, 58, 29)
+  if (img) {
+    const ground = SHEET_TOP - 56 + 6
+    const h = Math.min(660, ground - textBottom)
+    const iw = (h * 5) / 6
+    // 발밑 그림자
+    const shadow = ctx.createRadialGradient(W / 2, ground, 0, W / 2, ground, 200)
+    shadow.addColorStop(0, 'rgba(29, 39, 64, 0.16)')
+    shadow.addColorStop(1, 'rgba(29, 39, 64, 0)')
+    ctx.save()
+    ctx.scale(1, 0.12)
+    ctx.fillStyle = shadow
+    ctx.beginPath()
+    ctx.arc(W / 2, ground / 0.12, 200, 0, Math.PI * 2)
     ctx.fill()
-    ctx.fillStyle = '#2b4c9a'
-    ctx.fillText(item, x + 24, y + 11)
-    x += tw + 16
+    ctx.restore()
+    ctx.drawImage(img, (W - iw) / 2, ground - h, iw, h)
   }
 
-  // 안내 문구 (최대 2개)
-  ctx.fillStyle = '#333'
-  ctx.font = `400 36px ${FONT}`
-  y += 100
-  for (const tip of outfit.tips.slice(0, 2)) {
-    for (const line of wrapText(ctx, tip, W - 240)) {
-      if (y > H - 180) break // 카드 밖으로 넘치지 않게
-      ctx.fillText(line, 120, y)
-      y += 50
-    }
-    y += 8
+  // 7) 시트 안: 단계 + 옷 태그 + 안내 한 줄
+  let sy = SHEET_TOP + 10
+  ctx.fillStyle = INK_SOFT
+  ctx.font = `700 36px ${FONT}`
+  ctx.fillText(outfit.label, 80, sy)
+  sy += 66
+  ctx.font = `600 36px ${FONT}`
+  let x = 80
+  for (const item of outfit.items) {
+    const tw = ctx.measureText(item).width + 56
+    if (x + tw > W - 80) break // 한 줄만
+    ctx.fillStyle = '#eef2fb'
+    roundRect(ctx, x, sy, tw, 68, 34)
+    ctx.fill()
+    ctx.fillStyle = INK
+    ctx.fillText(item, x + 28, sy + 15)
+    x += tw + 14
+  }
+  sy += 104
+  if (outfit.tips[0]) {
+    ctx.fillStyle = INK_SOFT
+    ctx.font = `500 34px ${FONT}`
+    ctx.fillText(wrapText(ctx, outfit.tips[0], W - 160)[0], 80, sy)
   }
 
-  // 하단 주소
-  ctx.fillStyle = '#999'
-  ctx.font = `400 32px ${FONT}`
+  // 8) 하단 주소
+  ctx.fillStyle = INK_FAINT
+  ctx.font = `500 30px ${FONT}`
   ctx.textAlign = 'center'
-  ctx.fillText(SITE, W / 2, H - 100)
+  ctx.fillText(SITE, W / 2, H - 70)
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('이미지를 만들지 못했어요'))), 'image/png'),

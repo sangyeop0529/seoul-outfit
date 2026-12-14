@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { DayForecast, HourForecast, Weather } from './types'
 import { fetchWeatherAuto, fetchWeekly } from './lib/weather'
 import { describeWeather, isSnow } from './lib/weatherCode'
-import { getTier, recommendOutfit } from './lib/outfit'
+import { getCondition, getTier, recommendOutfit } from './lib/outfit'
+import { skyCss, skyFor, type Sky } from './lib/sky'
 import { shareCard } from './lib/shareCard'
 import { CITIES, loadSavedPlace, nearestCityName, savePlace, type Place } from './data/cities'
 
@@ -115,101 +116,102 @@ export default function App() {
     setStatus('error')
   }
 
+  const sky: Sky = weather ? skyFor(weather.temp, getCondition(weather)) : { top: '#B9C3D3', bottom: '#EEF1F5' }
+  const condition = weather ? getCondition(weather) : 'clear'
+
   return (
-    <main className="app">
-      <header className="header">
-        <h1>오늘 뭐 입지?</h1>
-        <div className="header-actions">
-          <button className="refresh" onClick={share} disabled={!weather || sharing}>
-            {sharing ? '만드는 중…' : '공유'}
-          </button>
-          <button className="refresh" onClick={() => load()} disabled={status === 'loading'}>
-            새로고침
-          </button>
-        </div>
-      </header>
+    <div className="page" style={{ '--sky-top': sky.top, '--sky-bottom': sky.bottom } as CSSProperties}>
+      <section className="sky">
+        {condition !== 'clear' && <WeatherFx kind={condition} />}
 
-      <div className="place-bar">
-        <select
-          className="place-select"
-          aria-label="지역 선택"
-          value={place.id}
-          onChange={(e) => {
-            const city = CITIES.find((c) => c.id === e.target.value)
-            if (city) changePlace(city)
-          }}
-        >
-          {place.id === 'gps' && <option value="gps">{place.name}</option>}
-          {CITIES.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <button className="locate" onClick={useMyLocation} disabled={locating}>
-          {locating ? '찾는 중…' : '📍 내 위치'}
-        </button>
-      </div>
+        <header className="bar">
+          <label className="place">
+            <PinIcon />
+            <span className="place-name">{place.name}</span>
+            <ChevronIcon />
+            <select
+              aria-label="지역 선택"
+              value={place.id}
+              onChange={(e) => {
+                const city = CITIES.find((c) => c.id === e.target.value)
+                if (city) changePlace(city)
+              }}
+            >
+              {place.id === 'gps' && <option value="gps">{place.name}</option>}
+              {CITIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="bar-actions">
+            <button className="icon-btn" onClick={useMyLocation} disabled={locating} aria-label="내 위치로 보기" title="내 위치">
+              <LocateIcon />
+            </button>
+            <button className="icon-btn" onClick={share} disabled={!weather || sharing} aria-label="오늘 옷차림 공유" title="공유">
+              <ShareIcon />
+            </button>
+            <button className="icon-btn" onClick={() => load()} disabled={status === 'loading'} aria-label="날씨 새로고침" title="새로고침">
+              <RefreshIcon spinning={status === 'loading' && !!weather} />
+            </button>
+          </div>
+        </header>
 
-      {status === 'loading' && !weather && <Skeleton />}
+        {weather ? <Hero weather={weather} /> : <HeroSkeleton />}
+      </section>
 
-      {status === 'error' && (
-        <p className="message error">
-          {error}
-          <br />
-          잠시 후 다시 시도해 주세요.
-        </p>
-      )}
-
-      {weather && <WeatherView weather={weather} weekly={weekly} placeName={place.name} />}
-    </main>
+      <section className="sheet">
+        {status === 'error' && (
+          <p className="notice" role="alert">
+            {error} 잠시 후 새로고침을 눌러 주세요.
+          </p>
+        )}
+        {weather ? <Details weather={weather} weekly={weekly} placeName={place.name} /> : <DetailsSkeleton />}
+      </section>
+    </div>
   )
 }
 
-function WeatherView({ weather: w, weekly, placeName }: { weather: Weather; weekly: DayForecast[]; placeName: string }) {
-  const sky = describeWeather(w.code)
+/** 하늘 위: 한 줄 답 + 지금 날씨 + 커플 그림 (발이 아래 시트 위에 서 있게) */
+function Hero({ weather: w }: { weather: Weather }) {
   const outfit = recommendOutfit(w)
-  const time = w.updatedAt.slice(11, 16) // "2026-12-14T11:30" → "11:30"
+  const sky = describeWeather(w.code)
+  return (
+    <div className="hero">
+      <h1 className="answer">{outfit.headline}</h1>
+      <p className="now">
+        {sky.text}, 지금 <strong>{Math.round(w.temp)}°</strong>
+        <span className="now-feels">체감 {Math.round(w.feelsLike)}°</span>
+      </p>
+      <p className="range">
+        오늘 {Math.round(w.todayMin)}°~{Math.round(w.todayMax)}°, 강수 {w.rainChance}%
+      </p>
+      <figure className="figure">
+        <FallbackImg key={outfit.images.join()} className="figure-img" names={outfit.images} alt={`${outfit.label} 날의 옷차림을 한 커플 그림`} />
+      </figure>
+    </div>
+  )
+}
+
+/** 시트: 옷 목록, 안내, 출퇴근, 이번 주 */
+function Details({ weather: w, weekly, placeName }: { weather: Weather; weekly: DayForecast[]; placeName: string }) {
+  const outfit = recommendOutfit(w)
+  const time = w.updatedAt.slice(11, 16)
+  const commute = [
+    { title: '출근', hour: w.commute.morning },
+    { title: '퇴근', hour: w.commute.evening },
+  ].sort((a, b) => a.hour.time.localeCompare(b.hour.time)) // 시간이 빠른 쪽이 먼저
 
   return (
     <>
-      {/* 날씨 + 옷차림을 한 카드에: 모바일 첫 화면에 다 보이게 */}
-      <section className="card hero">
-        <div className="hero-top">
-          <div className="hero-info">
-            <p className="sky">
-              <span aria-hidden>{sky.icon}</span> {sky.text}
-            </p>
-            <p className="temp">{Math.round(w.temp)}°</p>
-            <p className="feels">체감 {Math.round(w.feelsLike)}°</p>
-            <p className="meta">
-              {Math.round(w.todayMin)}° / {Math.round(w.todayMax)}°
-              <br />
-              강수 {w.rainChance}%
-              <br />
-              바람 {w.windSpeed.toFixed(1)}m/s
-            </p>
-          </div>
-          <div className="outfit-visual">
-            <FallbackImg
-              key={outfit.images.join()}
-              className="outfit-img"
-              names={outfit.images}
-              alt={`${outfit.label} 옷차림 일러스트`}
-            />
-            {outfit.condition !== 'clear' && <WeatherFx kind={outfit.condition} />}
-          </div>
-        </div>
-
-        <div className="outfit">
-          <h2>{outfit.label}</h2>
-          <ul className="items">
-            {outfit.items.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </div>
-
+      <div className="wear">
+        <p className="wear-label">{outfit.label}</p>
+        <ul className="items">
+          {outfit.items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
         {outfit.tips.length > 0 && (
           <ul className="tips">
             {outfit.tips.map((tip) => (
@@ -217,23 +219,21 @@ function WeatherView({ weather: w, weekly, placeName }: { weather: Weather; week
             ))}
           </ul>
         )}
-      </section>
+      </div>
 
-      <section className="commute">
-        {[
-          { title: '출근', hour: w.commute.morning },
-          { title: '퇴근', hour: w.commute.evening },
-        ]
-          .sort((a, b) => a.hour.time.localeCompare(b.hour.time)) // 시간이 빠른 카드가 왼쪽
-          .map(({ title, hour }) => (
-            <CommuteCard key={title} title={title} hour={hour} today={w.updatedAt} />
+      <section className="block">
+        <h2>출퇴근 길</h2>
+        <div className="commute">
+          {commute.map(({ title, hour }) => (
+            <CommuteCol key={title} title={title} hour={hour} today={w.updatedAt} />
           ))}
+        </div>
       </section>
 
       {weekly.length > 0 && (
-        <section className="week">
-          <h3>이번 주 옷차림</h3>
-          <ul className="week-list">
+        <section className="block">
+          <h2>이번 주</h2>
+          <ul className="week">
             {weekly.map((d) => (
               <WeekDay key={d.date} day={d} />
             ))}
@@ -242,11 +242,11 @@ function WeatherView({ weather: w, weekly, placeName }: { weather: Weather; week
       )}
 
       <footer className="footer">
-        {time} 기준 · {placeName} · 날씨 데이터{' '}
+        {placeName}, {time} 기준
+        <br />
+        날씨 데이터{' '}
         {w.source === 'kma' ? (
-          <>
-            <a href="https://www.weather.go.kr/" target="_blank" rel="noreferrer">기상청</a>
-          </>
+          <a href="https://www.weather.go.kr/" target="_blank" rel="noreferrer">기상청</a>
         ) : (
           <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
         )}
@@ -255,73 +255,87 @@ function WeatherView({ weather: w, weekly, placeName }: { weather: Weather; week
   )
 }
 
-function CommuteCard({ title, hour, today }: { title: string; hour: HourForecast; today: string }) {
+function CommuteCol({ title, hour, today }: { title: string; hour: HourForecast; today: string }) {
   const tier = getTier(hour.temp)
   const isTomorrow = hour.time.slice(0, 10) !== today.slice(0, 10)
   const h = Number(hour.time.slice(11, 13))
   const timeLabel = `${isTomorrow ? '내일 ' : ''}${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시`
-
   return (
-    <div className="card commute-card">
-      <p className="commute-title">
-        {title} <span>{timeLabel}</span>
+    <div className="commute-col">
+      <p className="commute-when">
+        <strong>{title}</strong> {timeLabel}
       </p>
       <p className="commute-temp">
-        {describeWeather(hour.code).icon} {Math.round(hour.temp)}°
-        <span className="commute-feels">체감 {Math.round(hour.feelsLike)}°</span>
+        {Math.round(hour.temp)}°<span>체감 {Math.round(hour.feelsLike)}°</span>
       </p>
-      <p className="commute-label">{tier.label}</p>
-      <p className="commute-items">{tier.items.slice(0, 2).join(' · ')}</p>
-      {hour.rainChance >= 50 && <p className="commute-rain">☂️ 우산 {hour.rainChance}%</p>}
+      <p className="commute-wear">{tier.items.slice(0, 2).join(', ')}</p>
+      {hour.rainChance >= 50 && <p className="commute-rain">우산 챙기기 ({hour.rainChance}%)</p>}
     </div>
   )
 }
 
-/** 날씨를 받아오는 동안 실제 화면과 같은 모양의 회색 틀을 보여준다 */
-function Skeleton() {
+/** 이번 주 하루: 그날의 하늘 색 조각 + 요일 + 대표 옷 + 기온 */
+function WeekDay({ day }: { day: DayForecast }) {
+  const [y, m, d] = day.date.split('-').map(Number)
+  const weekday = '일월화수목금토'[new Date(y, m - 1, d).getDay()]
+  const avg = (day.min + day.max) / 2 // 하루 옷차림은 최저·최고의 중간 기온으로 판단
+  const tier = getTier(avg)
+  const cond = isSnow(day.code) ? 'snow' : day.rainChance >= 50 ? 'rain' : 'clear'
   return (
-    <div className="skeleton" aria-busy="true" aria-label="날씨를 불러오는 중">
-      <div className="card hero">
-        <div className="hero-top">
-          <div className="hero-info">
-            <div className="sk sk-line short" />
-            <div className="sk sk-temp" />
-            <div className="sk sk-line" />
-          </div>
-          <div className="sk sk-img" />
-        </div>
-        <div className="sk sk-line" />
-      </div>
-      <div className="commute">
-        <div className="card commute-card"><div className="sk sk-line" /><div className="sk sk-line short" /></div>
-        <div className="card commute-card"><div className="sk sk-line" /><div className="sk sk-line short" /></div>
+    <li className="day">
+      <span className="day-sky" style={{ background: skyCss(skyFor(avg, cond)) }} aria-hidden>
+        {cond === 'rain' ? '☂' : cond === 'snow' ? '❄' : ''}
+      </span>
+      <span className="day-name">
+        {weekday}
+        <small>{d}일</small>
+      </span>
+      <span className="day-wear">{tier.items[0]}</span>
+      <span className="day-temp">
+        {Math.round(day.min)}°/{Math.round(day.max)}°
+      </span>
+    </li>
+  )
+}
+
+/** 날씨를 받아오는 동안 실제 화면과 같은 자리에 회색 틀 */
+function HeroSkeleton() {
+  return (
+    <div className="hero" aria-busy="true" aria-label="날씨를 불러오는 중">
+      <div className="sk sk-answer" />
+      <div className="sk sk-line" />
+      <div className="figure">
+        <div className="sk sk-figure" />
       </div>
     </div>
   )
 }
 
-/** 후보 이미지를 앞에서부터 시도하고, 전부 없으면 숨긴다 (비/눈 그림이 아직 없을 때 기본 그림으로) */
+function DetailsSkeleton() {
+  return (
+    <div aria-hidden>
+      <div className="sk sk-line short" />
+      <div className="sk sk-line" />
+      <div className="sk sk-block" />
+    </div>
+  )
+}
+
+/** 후보 이미지를 앞에서부터 시도하고, 전부 없으면 숨긴다 (비 그림이 없을 때 기본 그림으로) */
 function FallbackImg({ names, alt, className }: { names: string[]; alt: string; className: string }) {
   const [index, setIndex] = useState(0)
   if (index >= names.length) return null
-  return (
-    <img
-      className={className}
-      src={`/outfits/${names[index]}.png`}
-      alt={alt}
-      onError={() => setIndex((i) => i + 1)}
-    />
-  )
+  return <img className={className} src={`/outfits/${names[index]}.png`} alt={alt} onError={() => setIndex((i) => i + 1)} />
 }
 
-// 빗방울·눈송이 위치와 속도 (매번 랜덤이면 렌더링마다 바뀌어서 고정값으로)
-const DROPS = Array.from({ length: 18 }, (_, i) => ({
+// 빗방울·눈송이 위치와 속도 (렌더링마다 바뀌지 않게 고정값)
+const DROPS = Array.from({ length: 24 }, (_, i) => ({
   left: (i * 37) % 100,
   delay: ((i * 0.53) % 1.6).toFixed(2),
   duration: (0.9 + ((i * 0.29) % 0.7)).toFixed(2),
 }))
 
-/** 그림 위에 내리는 비·눈 효과 */
+/** 하늘 전체에 내리는 비·눈 */
 function WeatherFx({ kind }: { kind: 'rain' | 'snow' }) {
   return (
     <div className={`fx fx-${kind}`} aria-hidden>
@@ -331,7 +345,7 @@ function WeatherFx({ kind }: { kind: 'rain' | 'snow' }) {
           style={{
             left: `${d.left}%`,
             animationDelay: `${kind === 'snow' ? Number(d.delay) * 2 : d.delay}s`,
-            animationDuration: `${kind === 'snow' ? Number(d.duration) * 3 : d.duration}s`,
+            animationDuration: `${kind === 'snow' ? Number(d.duration) * 4 : d.duration}s`,
           }}
         />
       ))}
@@ -339,25 +353,44 @@ function WeatherFx({ kind }: { kind: 'rain' | 'snow' }) {
   )
 }
 
-/** 주간 옷차림 칩 하나: 요일, 대표 옷, 최저/최고, 비·눈 */
-function WeekDay({ day }: { day: DayForecast }) {
-  const [y, m, d] = day.date.split('-').map(Number)
-  const weekday = '일월화수목금토'[new Date(y, m - 1, d).getDay()]
-  // 하루 전체 옷차림은 최저·최고의 중간 기온으로 판단
-  const tier = getTier((day.min + day.max) / 2)
-  const mark = isSnow(day.code) ? '❄️' : day.rainChance >= 50 ? '☂️' : ''
-  return (
-    <li className="week-day">
-      <span className="week-name">
-        {weekday} <small>{m}/{d}</small>
-      </span>
-      <span className="week-item">{tier.items[0]}</span>
-      <span className="week-temp">
-        {Math.round(day.min)}° / {Math.round(day.max)}°
-      </span>
-      <span className="week-mark" aria-label={mark ? (mark === '❄️' ? '눈' : '비') : undefined}>
-        {mark || '\u00a0'}
-      </span>
-    </li>
-  )
+// ---------- 아이콘 (선 아이콘, 앱 아이콘과 같은 굵은 둥근 선) ----------
+const iconProps = {
+  width: 20,
+  height: 20,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+  'aria-hidden': true,
 }
+const PinIcon = () => (
+  <svg {...iconProps} width={18} height={18}>
+    <path d="M12 21s-6-5.3-6-11a6 6 0 1 1 12 0c0 5.7-6 11-6 11z" />
+    <circle cx="12" cy="10" r="2.2" />
+  </svg>
+)
+const ChevronIcon = () => (
+  <svg {...iconProps} width={16} height={16}>
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+)
+const LocateIcon = () => (
+  <svg {...iconProps}>
+    <circle cx="12" cy="12" r="7" />
+    <circle cx="12" cy="12" r="2" />
+    <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+  </svg>
+)
+const ShareIcon = () => (
+  <svg {...iconProps}>
+    <path d="M12 15V3M7 8l5-5 5 5" />
+    <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+  </svg>
+)
+const RefreshIcon = ({ spinning }: { spinning: boolean }) => (
+  <svg {...iconProps} className={spinning ? 'spin' : undefined}>
+    <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4" />
+  </svg>
+)

@@ -30,6 +30,7 @@ export interface HourForecast {
 /** 옷차림 추천 결과 */
 export interface Outfit {
   label: string     // 예: "쌀쌀해요"
+  headline: string  // 예: "코트 입고 나가요" (화면에서 가장 크게)
   items: string[]   // 추천 옷 목록
   image: string     // 기본 이미지 파일명 (public/outfits/, 확장자 제외)
   images: string[]  // 보여줄 이미지 후보 (앞에서부터 시도, 없으면 다음 것)
