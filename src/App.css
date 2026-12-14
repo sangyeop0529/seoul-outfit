@@ -210,6 +210,42 @@ button, select { font: inherit; color: inherit; }
 .sk-block { height: 120px; margin-top: 24px; }
 @keyframes shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
+/* ===== 태블릿·큰 화면 =====
+   세로(700px 이상): 하늘과 시트를 화면 끝까지 채우고, 내용은 가운데 620px 폭으로 */
+@media (min-width: 700px) {
+  .page { max-width: none; }
+  .sky { padding: 20px max(32px, calc((100% - 620px) / 2)) 64px; }
+  .sheet { padding: 32px max(32px, calc((100% - 620px) / 2)) 40px; }
+  .figure-img { width: 320px; }
+  .figure::after { width: 230px; }
+}
+
+/* 가로(960px 이상): 왼쪽은 하늘+그림 고정, 오른쪽은 상세 시트 */
+@media (min-width: 960px) and (orientation: landscape) {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 460px;
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
+  }
+  .sky {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 24px 48px 40px;
+  }
+  .hero { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .figure { margin-top: auto; }
+  .figure-img { width: min(340px, 44dvh); }
+  .sheet {
+    margin-top: 0;
+    min-height: 100dvh;
+    padding: 32px 36px 40px;
+    border-radius: var(--sheet-radius) 0 0 var(--sheet-radius);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fx { display: none; }
   .fx.fx-sun { display: block; }
