@@ -58,7 +58,7 @@ Keep each outfit otherwise the same. No text.
 ```
 → 파일명: `outfit_01_rain.png` ~ `outfit_08_rain.png`
 
-## 눈 버전 (3장, 3×1 격자)
+## 눈 버전 (사용 안 함 — 기본 그림과 차이가 작아 기본 그림 + 눈송이 효과로 대체)
 첨부 이미지에서 아래쪽 줄의 오른쪽 3칸(쌀쌀해요·추워요·많이 추워요)을 참고하도록 한다.
 ```
 Use the attached image as the reference. Create a 3x1 grid of the same couple in the same art style,

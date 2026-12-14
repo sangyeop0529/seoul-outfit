@@ -50,6 +50,31 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
   return lines
 }
 
+/** 공유 카드는 정지 이미지라 애니메이션 대신 빗방울·눈송이를 고정으로 그린다 */
+function drawWeatherDots(ctx: CanvasRenderingContext2D, kind: 'rain' | 'snow', x: number, y: number, w: number, h: number) {
+  ctx.save()
+  for (let i = 0; i < 22; i++) {
+    // 고정된 흩뿌림 위치 (매번 같은 카드가 나오게)
+    const px = x + ((i * 37) % 100) / 100 * w
+    const py = y + ((i * 53 + 11) % 100) / 100 * h * 0.9
+    if (kind === 'rain') {
+      ctx.strokeStyle = 'rgba(110, 150, 210, 0.55)'
+      ctx.lineWidth = 4
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.moveTo(px, py)
+      ctx.lineTo(px - 4, py + 26)
+      ctx.stroke()
+    } else {
+      ctx.fillStyle = '#c6d4e6'
+      ctx.beginPath()
+      ctx.arc(px, py, 7, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.restore()
+}
+
 /** 공유용 이미지 생성 */
 export async function drawShareCard({ weather: w, outfit, placeName }: CardData): Promise<Blob> {
   const canvas = document.createElement('canvas')
@@ -96,6 +121,7 @@ export async function drawShareCard({ weather: w, outfit, placeName }: CardData)
     if (img) break
   }
   if (img) ctx.drawImage(img, 540, 270, 420, 504)
+  if (outfit.condition !== 'clear') drawWeatherDots(ctx, outfit.condition, 540, 270, 420, 504)
 
   // 옷차림 단계 + 옷 태그
   ctx.fillStyle = '#222'

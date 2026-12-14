@@ -25,9 +25,12 @@ export function getCondition(w: Weather): Condition {
   return 'clear'
 }
 
-/** 상태별 그림 후보: outfit_07_rain.png → 없으면 outfit_07.png */
+/**
+ * 상태별 그림 후보: 비 오는 날만 우산 그림(outfit_07_rain.png), 없으면 기본 그림.
+ * 눈 오는 날은 기본 그림과 차이가 거의 없어서 기본 그림 + 눈송이 효과로 표현한다.
+ */
 function imageCandidates(base: string, condition: Condition): string[] {
-  return condition === 'clear' ? [base] : [`${base}_${condition}`, base]
+  return condition === 'rain' ? [`${base}_rain`, base] : [base]
 }
 
 export function recommendOutfit(w: Weather): Outfit {
