@@ -204,7 +204,15 @@ export function buildWeather(ncst: KmaItem[], fcst: KmaItem[], minMax: KmaItem[]
 }
 
 export async function GET(request: Request): Promise<Response> {
-  const key = process.env.KMA_SERVICE_KEY
+  let key = process.env.KMA_SERVICE_KEY?.trim()
+  // Encoding 키(%2B 등 포함)를 넣었어도 동작하게 Decoding 형태로 맞춘다 (아래에서 다시 인코딩됨)
+  if (key?.includes('%')) {
+    try {
+      key = decodeURIComponent(key)
+    } catch {
+      // 잘못된 % 표기면 그대로 사용
+    }
+  }
   if (!key) return Response.json({ error: 'KMA_SERVICE_KEY not set' }, { status: 500 })
 
   const url = new URL(request.url)
