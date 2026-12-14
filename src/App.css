@@ -125,3 +125,4 @@ ul { list-style: none; }
   cursor: pointer;
 }
 .locate:disabled { opacity: 0.6; cursor: default; }
+.header-actions { display: flex; gap: 6px; }

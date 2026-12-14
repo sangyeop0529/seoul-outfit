@@ -3,6 +3,7 @@ import type { HourForecast, Weather } from './types'
 import { fetchWeather } from './lib/weather'
 import { describeWeather } from './lib/weatherCode'
 import { getTier, recommendOutfit } from './lib/outfit'
+import { shareCard } from './lib/shareCard'
 import { CITIES, loadSavedPlace, nearestCityName, savePlace, type Place } from './data/cities'
 
 type Status = 'loading' | 'error' | 'done'
@@ -16,6 +17,7 @@ export default function App() {
   const [status, setStatus] = useState<Status>('loading')
   const [error, setError] = useState('')
   const [locating, setLocating] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const lastLoadedAt = useRef(0) // 마지막으로 날씨를 받은 시각 (ms)
   const requestId = useRef(0) // 늦게 도착한 이전 요청 결과를 버리기 위한 번호
 
@@ -87,6 +89,19 @@ export default function App() {
     )
   }
 
+  const share = async () => {
+    if (!weather) return
+    setSharing(true)
+    try {
+      await shareCard({ weather, outfit: recommendOutfit(weather), placeName: place.name })
+    } catch {
+      setError('공유 이미지를 만들지 못했어요.')
+      setStatus('error')
+    } finally {
+      setSharing(false)
+    }
+  }
+
   const alertLocation = (msg: string) => {
     setError(msg)
     setStatus('error')
@@ -96,9 +111,14 @@ export default function App() {
     <main className="app">
       <header className="header">
         <h1>오늘 뭐 입지?</h1>
-        <button className="refresh" onClick={() => load()} disabled={status === 'loading'}>
-          새로고침
-        </button>
+        <div className="header-actions">
+          <button className="refresh" onClick={share} disabled={!weather || sharing}>
+            {sharing ? '만드는 중…' : '공유'}
+          </button>
+          <button className="refresh" onClick={() => load()} disabled={status === 'loading'}>
+            새로고침
+          </button>
+        </div>
       </header>
 
       <div className="place-bar">
