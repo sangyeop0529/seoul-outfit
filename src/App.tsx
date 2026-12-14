@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { HourForecast, Weather } from './types'
 import { fetchSeoulWeather } from './lib/weather'
 import { describeWeather } from './lib/weatherCode'
@@ -6,10 +6,14 @@ import { getTier, recommendOutfit } from './lib/outfit'
 
 type Status = 'loading' | 'error' | 'done'
 
+/** 화면으로 돌아왔을 때 이 시간보다 오래된 날씨면 새로 받아온다 */
+const STALE_MS = 10 * 60 * 1000 // 10분
+
 export default function App() {
   const [weather, setWeather] = useState<Weather | null>(null)
   const [status, setStatus] = useState<Status>('loading')
   const [error, setError] = useState('')
+  const lastLoadedAt = useRef(0) // 마지막으로 날씨를 받은 시각 (ms)
 
   const load = useCallback((signal?: AbortSignal) => {
     setStatus('loading')
@@ -17,6 +21,7 @@ export default function App() {
       .then((w) => {
         setWeather(w)
         setStatus('done')
+        lastLoadedAt.current = Date.now()
       })
       .catch((e: unknown) => {
         if (signal?.aborted) return // 화면을 떠나서 취소된 요청은 무시
@@ -29,6 +34,17 @@ export default function App() {
     const controller = new AbortController()
     load(controller.signal)
     return () => controller.abort()
+  }, [load])
+
+  // 앱(탭)으로 다시 돌아왔을 때 10분이 지났으면 자동 새로고침
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastLoadedAt.current > STALE_MS) {
+        load()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
   }, [load])
 
   return (
