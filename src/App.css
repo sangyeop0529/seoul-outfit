@@ -126,3 +126,25 @@ ul { list-style: none; }
 }
 .locate:disabled { opacity: 0.6; cursor: default; }
 .header-actions { display: flex; gap: 6px; }
+
+/* 비·눈 효과 */
+.outfit-visual { position: relative; width: 54%; max-width: 230px; flex-shrink: 0; }
+.outfit-visual .outfit-img { width: 100%; max-width: none; display: block; }
+.fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.fx span { position: absolute; top: -10%; }
+.fx-rain span {
+  width: 2px;
+  height: 14px;
+  border-radius: 2px;
+  background: rgba(110, 150, 210, 0.55);
+  animation: fx-fall linear infinite;
+}
+.fx-snow span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c6d4e6;
+  animation: fx-fall linear infinite;
+}
+@keyframes fx-fall { to { transform: translateY(360px); } }
+@media (prefers-reduced-motion: reduce) { .fx { display: none; } }

@@ -90,7 +90,11 @@ export async function drawShareCard({ weather: w, outfit, placeName }: CardData)
   ctx.fillText(`강수 ${w.rainChance}%`, 120, 700)
 
   // 오른쪽: 일러스트 (5:6)
-  const img = await loadImage(`/outfits/${outfit.image}.png`)
+  let img: HTMLImageElement | null = null
+  for (const name of outfit.images) {
+    img = await loadImage(`/outfits/${name}.png`)
+    if (img) break
+  }
   if (img) ctx.drawImage(img, 540, 270, 420, 504)
 
   // 옷차림 단계 + 옷 태그

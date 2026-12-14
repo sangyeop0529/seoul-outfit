@@ -29,6 +29,11 @@ export interface HourForecast {
 export interface Outfit {
   label: string     // 예: "쌀쌀해요"
   items: string[]   // 추천 옷 목록
-  image: string     // public/outfits/ 안의 이미지 파일명 (확장자 제외)
+  image: string     // 기본 이미지 파일명 (public/outfits/, 확장자 제외)
+  images: string[]  // 보여줄 이미지 후보 (앞에서부터 시도, 없으면 다음 것)
+  condition: Condition
   tips: string[]    // 우산·일교차 등 추가 안내
 }
+
+/** 그림·효과를 바꾸는 하늘 상태 */
+export type Condition = 'clear' | 'rain' | 'snow'

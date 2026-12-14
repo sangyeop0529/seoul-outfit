@@ -182,12 +182,15 @@ function WeatherView({ weather: w, placeName }: { weather: Weather; placeName: s
               바람 {w.windSpeed.toFixed(1)}m/s
             </p>
           </div>
-          <img
-            className="outfit-img"
-            src={`/outfits/${outfit.image}.png`}
-            alt={`${outfit.label} 옷차림 일러스트`}
-            onError={(e) => (e.currentTarget.style.display = 'none')} // 이미지가 아직 없으면 숨김
-          />
+          <div className="outfit-visual">
+            <FallbackImg
+              key={outfit.images.join()}
+              className="outfit-img"
+              names={outfit.images}
+              alt={`${outfit.label} 옷차림 일러스트`}
+            />
+            {outfit.condition !== 'clear' && <WeatherFx kind={outfit.condition} />}
+          </div>
         </div>
 
         <div className="outfit">
@@ -267,6 +270,45 @@ function Skeleton() {
         <div className="card commute-card"><div className="sk sk-line" /><div className="sk sk-line short" /></div>
         <div className="card commute-card"><div className="sk sk-line" /><div className="sk sk-line short" /></div>
       </div>
+    </div>
+  )
+}
+
+/** 후보 이미지를 앞에서부터 시도하고, 전부 없으면 숨긴다 (비/눈 그림이 아직 없을 때 기본 그림으로) */
+function FallbackImg({ names, alt, className }: { names: string[]; alt: string; className: string }) {
+  const [index, setIndex] = useState(0)
+  if (index >= names.length) return null
+  return (
+    <img
+      className={className}
+      src={`/outfits/${names[index]}.png`}
+      alt={alt}
+      onError={() => setIndex((i) => i + 1)}
+    />
+  )
+}
+
+// 빗방울·눈송이 위치와 속도 (매번 랜덤이면 렌더링마다 바뀌어서 고정값으로)
+const DROPS = Array.from({ length: 18 }, (_, i) => ({
+  left: (i * 37) % 100,
+  delay: ((i * 0.53) % 1.6).toFixed(2),
+  duration: (0.9 + ((i * 0.29) % 0.7)).toFixed(2),
+}))
+
+/** 그림 위에 내리는 비·눈 효과 */
+function WeatherFx({ kind }: { kind: 'rain' | 'snow' }) {
+  return (
+    <div className={`fx fx-${kind}`} aria-hidden>
+      {DROPS.map((d, i) => (
+        <span
+          key={i}
+          style={{
+            left: `${d.left}%`,
+            animationDelay: `${kind === 'snow' ? Number(d.delay) * 2 : d.delay}s`,
+            animationDuration: `${kind === 'snow' ? Number(d.duration) * 3 : d.duration}s`,
+          }}
+        />
+      ))}
     </div>
   )
 }

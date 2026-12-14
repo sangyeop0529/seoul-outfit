@@ -16,3 +16,7 @@ export function describeWeather(code: number): { text: string; icon: string } {
 /** 눈이 오는 코드인지 */
 export const isSnow = (code: number) =>
   (code >= 71 && code <= 77) || code === 85 || code === 86
+
+/** 비가 오는 코드인지 (이슬비·비·소나기·뇌우) */
+export const isRain = (code: number) =>
+  (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95

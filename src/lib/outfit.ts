@@ -1,5 +1,5 @@
-import type { Outfit, Weather } from '../types'
-import { isSnow } from './weatherCode'
+import type { Condition, Outfit, Weather } from '../types'
+import { isRain, isSnow } from './weatherCode'
 
 /** 기온 구간별 옷차림 (위에서부터 검사, 첫 번째로 맞는 구간 사용) */
 const TIERS: { min: number; label: string; items: string[]; image: string }[] = [
@@ -16,6 +16,18 @@ const TIERS: { min: number; label: string; items: string[]; image: string }[] = 
 /** 기온에 맞는 옷차림 구간 (구간표가 실제 기온 기준이라 체감온도가 아닌 기온을 넣는다) */
 export function getTier(temp: number) {
   return TIERS.find((t) => temp >= t.min)!
+}
+
+/** 오늘 그림에 쓸 하늘 상태: 눈 예보 > 비(지금 오거나 강수확률 50% 이상) > 맑음 */
+export function getCondition(w: Weather): Condition {
+  if (isSnow(w.code)) return 'snow'
+  if (isRain(w.code) || w.precipitation > 0 || w.rainChance >= 50) return 'rain'
+  return 'clear'
+}
+
+/** 상태별 그림 후보: outfit_07_rain.png → 없으면 outfit_07.png */
+function imageCandidates(base: string, condition: Condition): string[] {
+  return condition === 'clear' ? [base] : [`${base}_${condition}`, base]
 }
 
 export function recommendOutfit(w: Weather): Outfit {
@@ -44,5 +56,13 @@ export function recommendOutfit(w: Weather): Outfit {
     tips.push('💨 바람이 강해요. 바람막이나 모자가 좋아요.')
   }
 
-  return { label: tier.label, items: tier.items, image: tier.image, tips }
+  const condition = getCondition(w)
+  return {
+    label: tier.label,
+    items: tier.items,
+    image: tier.image,
+    images: imageCandidates(tier.image, condition),
+    condition,
+    tips,
+  }
 }

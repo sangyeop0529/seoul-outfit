@@ -41,3 +41,33 @@ Only change their clothes as described.
 - [ ] 배경이 흰색 단색인지 (카드 배경과 맞춤)
 - [ ] 글자·워터마크가 없는지
 - [ ] 용량이 크면(500KB 이상) 압축 — 예: squoosh.app
+
+---
+
+# 비·눈 버전 (격자 한 장으로 생성 → 잘라서 사용)
+
+기존 8장 격자 이미지를 **첨부**하고 아래 프롬프트를 사용한다.
+
+## 비 버전 (8장, 4×2 격자)
+```
+Use the attached image as the reference. Create the same 4x2 grid with exactly the same
+couple, same art style, same order of outfits and same white background.
+In every panel it is raining: the couple shares one transparent umbrella held by the man,
+both wear rain boots instead of their shoes, with a few small light-blue raindrops around them.
+Keep each outfit otherwise the same. No text.
+```
+→ 파일명: `outfit_01_rain.png` ~ `outfit_08_rain.png`
+
+## 눈 버전 (3장, 3×1 격자)
+첨부 이미지에서 아래쪽 줄의 오른쪽 3칸(쌀쌀해요·추워요·많이 추워요)을 참고하도록 한다.
+```
+Use the attached image as the reference. Create a 3x1 grid of the same couple in the same art style,
+wearing the outfits from the last three panels of the bottom row (trench coat, wool coat, puffer jacket).
+It is snowing: soft white snowflakes around them, a little snow on their shoulders and hats,
+both wearing gloves and warm boots, cheeks slightly pink. Plain white background. No text.
+```
+→ 파일명: `outfit_06_snow.png`, `outfit_07_snow.png`, `outfit_08_snow.png`
+
+## 참고
+- 그림이 없는 구간은 기본 그림이 나오고, 빗방울·눈송이 효과만 그 위에 표시된다.
+- 격자 이미지를 채팅에 올리면 Claude가 잘라서 `public/outfits/`에 넣는다.
