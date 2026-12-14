@@ -116,10 +116,14 @@ async function callKma(op: string, key: string, base: { date: string; time: stri
     json = JSON.parse(text)
   } catch {
     // 인증키 오류 등은 JSON 대신 XML로 온다
-    throw new Error(`KMA ${op}: ${text.slice(0, 120)}`)
+    throw new Error(`KMA ${op}: ${res.status} ${text.split(key).join('***').slice(0, 200)}`)
   }
   const code = json.response?.header?.resultCode
-  if (code !== '00') throw new Error(`KMA ${op}: ${code} ${json.response?.header?.resultMsg}`)
+  if (code !== '00') {
+    // 예상과 다른 형태의 응답: 원문 일부를 담아 원인을 볼 수 있게 (혹시 키가 섞여 있으면 가림)
+    const raw = text.split(key).join('***').split(encodeURIComponent(key)).join('***')
+    throw new Error(`KMA ${op}: ${code} ${json.response?.header?.resultMsg} | ${res.status} ${raw.slice(0, 200)}`)
+  }
   return json.response?.body?.items?.item ?? []
 }
 
