@@ -1,0 +1,132 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { HourForecast, Weather } from './types'
+import { fetchSeoulWeather } from './lib/weather'
+import { describeWeather } from './lib/weatherCode'
+import { getTier, recommendOutfit } from './lib/outfit'
+
+type Status = 'loading' | 'error' | 'done'
+
+export default function App() {
+  const [weather, setWeather] = useState<Weather | null>(null)
+  const [status, setStatus] = useState<Status>('loading')
+  const [error, setError] = useState('')
+
+  const load = useCallback((signal?: AbortSignal) => {
+    setStatus('loading')
+    fetchSeoulWeather(signal)
+      .then((w) => {
+        setWeather(w)
+        setStatus('done')
+      })
+      .catch((e: unknown) => {
+        if (signal?.aborted) return // 화면을 떠나서 취소된 요청은 무시
+        setError(e instanceof Error ? e.message : '알 수 없는 오류')
+        setStatus('error')
+      })
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    load(controller.signal)
+    return () => controller.abort()
+  }, [load])
+
+  return (
+    <main className="app">
+      <header className="header">
+        <h1>오늘 서울, 뭐 입지?</h1>
+        <button className="refresh" onClick={() => load()} disabled={status === 'loading'}>
+          새로고침
+        </button>
+      </header>
+
+      {status === 'loading' && !weather && <p className="message">날씨를 불러오는 중…</p>}
+
+      {status === 'error' && (
+        <p className="message error">
+          {error}
+          <br />
+          잠시 후 새로고침을 눌러 주세요.
+        </p>
+      )}
+
+      {weather && <WeatherView weather={weather} />}
+    </main>
+  )
+}
+
+function WeatherView({ weather: w }: { weather: Weather }) {
+  const sky = describeWeather(w.code)
+  const outfit = recommendOutfit(w)
+  const time = w.updatedAt.slice(11, 16) // "2026-12-14T11:30" → "11:30"
+
+  return (
+    <>
+      <section className="card weather">
+        <div className="sky">
+          <span className="sky-icon" aria-hidden>{sky.icon}</span>
+          <span>{sky.text}</span>
+        </div>
+        <p className="temp">{Math.round(w.temp)}°</p>
+        <p className="feels">체감 {Math.round(w.feelsLike)}°</p>
+        <ul className="meta">
+          <li>최저 {Math.round(w.todayMin)}° / 최고 {Math.round(w.todayMax)}°</li>
+          <li>강수확률 {w.rainChance}%</li>
+          <li>바람 {w.windSpeed.toFixed(1)}m/s</li>
+        </ul>
+      </section>
+
+      <section className="card outfit">
+        <h2>{outfit.label}</h2>
+        <img
+          className="outfit-img"
+          src={`/outfits/${outfit.image}.png`}
+          alt={`${outfit.label} 옷차림 일러스트`}
+          onError={(e) => (e.currentTarget.style.display = 'none')} // 이미지가 아직 없으면 숨김
+        />
+        <ul className="items">
+          {outfit.items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+        {outfit.tips.length > 0 && (
+          <ul className="tips">
+            {outfit.tips.map((tip) => (
+              <li key={tip}>{tip}</li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="commute">
+        <CommuteCard title="출근" hour={w.commute.morning} today={w.updatedAt} />
+        <CommuteCard title="퇴근" hour={w.commute.evening} today={w.updatedAt} />
+      </section>
+
+      <footer className="footer">
+        {time} 기준 · 서울시청 · 날씨 데이터 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
+      </footer>
+    </>
+  )
+}
+
+function CommuteCard({ title, hour, today }: { title: string; hour: HourForecast; today: string }) {
+  const tier = getTier(hour.feelsLike)
+  const isTomorrow = hour.time.slice(0, 10) !== today.slice(0, 10)
+  const h = Number(hour.time.slice(11, 13))
+  const timeLabel = `${isTomorrow ? '내일 ' : ''}${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시`
+
+  return (
+    <div className="card commute-card">
+      <p className="commute-title">
+        {title} <span>{timeLabel}</span>
+      </p>
+      <p className="commute-temp">
+        {describeWeather(hour.code).icon} 체감 {Math.round(hour.feelsLike)}°
+      </p>
+      <p className="commute-label">{tier.label}</p>
+      <p className="commute-items">{tier.items.slice(0, 2).join(' · ')}</p>
+      {hour.rainChance >= 50 && <p className="commute-rain">☂️ 우산 {hour.rainChance}%</p>}
+    </div>
+  )
+}

@@ -1,0 +1,33 @@
+/** 화면에서 쓰는 날씨 데이터 (API 응답을 정리한 형태) */
+export interface Weather {
+  temp: number          // 현재 기온 (°C)
+  feelsLike: number     // 현재 체감온도 (°C)
+  humidity: number      // 습도 (%)
+  windSpeed: number     // 풍속 (m/s)
+  precipitation: number // 현재 강수량 (mm)
+  code: number          // WMO 날씨 코드
+  todayMin: number
+  todayMax: number
+  rainChance: number    // 오늘 최대 강수확률 (%)
+  updatedAt: string     // 관측 시각 (ISO)
+  commute: {
+    morning: HourForecast // 다가오는 아침 8시
+    evening: HourForecast // 다가오는 저녁 7시
+  }
+}
+
+/** 특정 시각의 예보 */
+export interface HourForecast {
+  time: string       // "2026-12-14T08:00"
+  feelsLike: number  // 체감온도 (°C)
+  rainChance: number // 강수확률 (%)
+  code: number       // WMO 날씨 코드
+}
+
+/** 옷차림 추천 결과 */
+export interface Outfit {
+  label: string     // 예: "쌀쌀해요"
+  items: string[]   // 추천 옷 목록
+  image: string     // public/outfits/ 안의 이미지 파일명 (확장자 제외)
+  tips: string[]    // 우산·일교차 등 추가 안내
+}

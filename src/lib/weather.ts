@@ -1,0 +1,72 @@
+import type { HourForecast, Weather } from '../types'
+
+// 서울시청 좌표
+const SEOUL = { lat: 37.5665, lon: 126.978 }
+
+const URL =
+  'https://api.open-meteo.com/v1/forecast' +
+  `?latitude=${SEOUL.lat}&longitude=${SEOUL.lon}` +
+  '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m' +
+  '&hourly=apparent_temperature,precipitation_probability,weather_code' +
+  '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+  '&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=2' // 저녁 이후엔 내일 출근 시간을 보여주려고 2일치
+
+/** Open-Meteo 응답 중 실제로 쓰는 부분만 타입으로 정의 */
+interface OpenMeteoResponse {
+  current: {
+    time: string
+    temperature_2m: number
+    apparent_temperature: number
+    relative_humidity_2m: number
+    precipitation: number
+    weather_code: number
+    wind_speed_10m: number
+  }
+  hourly: {
+    time: string[] // "2026-12-14T08:00" 형식, 서울 시간
+    apparent_temperature: number[]
+    precipitation_probability: (number | null)[]
+    weather_code: number[]
+  }
+  daily: {
+    temperature_2m_max: number[]
+    temperature_2m_min: number[]
+    precipitation_probability_max: (number | null)[]
+  }
+}
+
+export async function fetchSeoulWeather(signal?: AbortSignal): Promise<Weather> {
+  const res = await fetch(URL, { signal })
+  if (!res.ok) throw new Error(`날씨 정보를 불러오지 못했어요 (${res.status})`)
+
+  const data: OpenMeteoResponse = await res.json()
+  const { current: c, hourly: h, daily: d } = data
+
+  // 지금 이후로 처음 오는 hour시 예보 찾기 (지났으면 내일 것)
+  const nowHour = c.time.slice(0, 13) + ':00' // "2026-12-14T13:15" → "2026-12-14T13:00"
+  const nextAt = (hour: number): HourForecast => {
+    const hh = String(hour).padStart(2, '0')
+    let i = h.time.findIndex((t) => t >= nowHour && t.slice(11, 13) === hh)
+    if (i === -1) i = h.time.findIndex((t) => t.slice(11, 13) === hh) // 안전장치
+    return {
+      time: h.time[i],
+      feelsLike: h.apparent_temperature[i],
+      rainChance: h.precipitation_probability[i] ?? 0,
+      code: h.weather_code[i],
+    }
+  }
+
+  return {
+    temp: c.temperature_2m,
+    feelsLike: c.apparent_temperature,
+    humidity: c.relative_humidity_2m,
+    windSpeed: c.wind_speed_10m,
+    precipitation: c.precipitation,
+    code: c.weather_code,
+    todayMin: d.temperature_2m_min[0],
+    todayMax: d.temperature_2m_max[0],
+    rainChance: d.precipitation_probability_max[0] ?? 0,
+    updatedAt: c.time,
+    commute: { morning: nextAt(8), evening: nextAt(19) },
+  }
+}
