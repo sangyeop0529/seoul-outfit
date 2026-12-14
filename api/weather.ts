@@ -224,7 +224,10 @@ export async function GET(request: Request): Promise<Response> {
     return Response.json(weather, { headers: { 'Cache-Control': CACHE } })
   } catch (e) {
     console.error(e)
+    // 원인 확인용 (기상청 응답 일부나 네트워크 오류 코드만 담기고 인증키는 들어가지 않는다)
+    const err = e as Error & { cause?: { code?: string } }
+    const detail = `${err.message ?? e}${err.cause?.code ? ` (${err.cause.code})` : ''}`.slice(0, 300)
     // 실패는 캐시하지 않는다 → 앱이 Open-Meteo로 대체
-    return Response.json({ error: 'kma failed' }, { status: 502, headers: { 'Cache-Control': 'no-store' } })
+    return Response.json({ error: 'kma failed', detail }, { status: 502, headers: { 'Cache-Control': 'no-store' } })
   }
 }
