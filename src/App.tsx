@@ -111,7 +111,7 @@ function WeatherView({ weather: w }: { weather: Weather }) {
 }
 
 function CommuteCard({ title, hour, today }: { title: string; hour: HourForecast; today: string }) {
-  const tier = getTier(hour.feelsLike)
+  const tier = getTier(hour.temp)
   const isTomorrow = hour.time.slice(0, 10) !== today.slice(0, 10)
   const h = Number(hour.time.slice(11, 13))
   const timeLabel = `${isTomorrow ? '내일 ' : ''}${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시`
@@ -122,7 +122,8 @@ function CommuteCard({ title, hour, today }: { title: string; hour: HourForecast
         {title} <span>{timeLabel}</span>
       </p>
       <p className="commute-temp">
-        {describeWeather(hour.code).icon} 체감 {Math.round(hour.feelsLike)}°
+        {describeWeather(hour.code).icon} {Math.round(hour.temp)}°
+        <span className="commute-feels">체감 {Math.round(hour.feelsLike)}°</span>
       </p>
       <p className="commute-label">{tier.label}</p>
       <p className="commute-items">{tier.items.slice(0, 2).join(' · ')}</p>

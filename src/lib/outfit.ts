@@ -1,7 +1,7 @@
 import type { Outfit, Weather } from '../types'
 import { isSnow } from './weatherCode'
 
-/** 체감온도 구간별 옷차림 (위에서부터 검사, 첫 번째로 맞는 구간 사용) */
+/** 기온 구간별 옷차림 (위에서부터 검사, 첫 번째로 맞는 구간 사용) */
 const TIERS: { min: number; label: string; items: string[]; image: string }[] = [
   { min: 28, label: '무더워요', items: ['민소매', '반팔', '반바지', '린넨 옷'], image: 'outfit_01' },
   { min: 23, label: '더워요', items: ['반팔', '얇은 셔츠', '반바지', '면바지'], image: 'outfit_02' },
@@ -13,14 +13,19 @@ const TIERS: { min: number; label: string; items: string[]; image: string }[] = 
   { min: -Infinity, label: '많이 추워요', items: ['패딩', '두꺼운 코트', '목도리', '기모 제품'], image: 'outfit_08' },
 ]
 
-/** 체감온도에 맞는 옷차림 구간 */
-export function getTier(feelsLike: number) {
-  return TIERS.find((t) => feelsLike >= t.min)!
+/** 기온에 맞는 옷차림 구간 (구간표가 실제 기온 기준이라 체감온도가 아닌 기온을 넣는다) */
+export function getTier(temp: number) {
+  return TIERS.find((t) => temp >= t.min)!
 }
 
 export function recommendOutfit(w: Weather): Outfit {
-  const tier = getTier(w.feelsLike)
+  const tier = getTier(w.temp)
   const tips: string[] = []
+
+  // 바람·습도 때문에 체감이 3°C 이상 낮으면 한 겹 더 권하기
+  if (w.temp - w.feelsLike >= 3) {
+    tips.push(`🥶 체감온도는 ${Math.round(w.feelsLike)}°로 더 추워요. 한 겹 더 챙기세요.`)
+  }
 
   if (isSnow(w.code)) {
     tips.push('❄️ 눈이 와요. 미끄럽지 않은 신발을 신으세요.')

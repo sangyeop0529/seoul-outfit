@@ -7,7 +7,7 @@ const URL =
   'https://api.open-meteo.com/v1/forecast' +
   `?latitude=${SEOUL.lat}&longitude=${SEOUL.lon}` +
   '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m' +
-  '&hourly=apparent_temperature,precipitation_probability,weather_code' +
+  '&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code' +
   '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
   '&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=2' // 저녁 이후엔 내일 출근 시간을 보여주려고 2일치
 
@@ -24,6 +24,7 @@ interface OpenMeteoResponse {
   }
   hourly: {
     time: string[] // "2026-12-14T08:00" 형식, 서울 시간
+    temperature_2m: number[]
     apparent_temperature: number[]
     precipitation_probability: (number | null)[]
     weather_code: number[]
@@ -50,6 +51,7 @@ export async function fetchSeoulWeather(signal?: AbortSignal): Promise<Weather> 
     if (i === -1) i = h.time.findIndex((t) => t.slice(11, 13) === hh) // 안전장치
     return {
       time: h.time[i],
+      temp: h.temperature_2m[i],
       feelsLike: h.apparent_temperature[i],
       rainChance: h.precipitation_probability[i] ?? 0,
       code: h.weather_code[i],

@@ -19,6 +19,7 @@ export interface Weather {
 /** 특정 시각의 예보 */
 export interface HourForecast {
   time: string       // "2026-12-14T08:00"
+  temp: number       // 기온 (°C)
   feelsLike: number  // 체감온도 (°C)
   rainChance: number // 강수확률 (%)
   code: number       // WMO 날씨 코드
