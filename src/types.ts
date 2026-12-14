@@ -14,6 +14,7 @@ export interface Weather {
     morning: HourForecast // 다가오는 아침 8시
     evening: HourForecast // 다가오는 저녁 7시
   }
+  source: 'kma' | 'open-meteo' // 데이터 출처 (화면 하단 표시용)
 }
 
 /** 특정 시각의 예보 */

@@ -67,5 +67,25 @@ export async function fetchWeather(lat: number, lon: number, signal?: AbortSigna
     rainChance: d.precipitation_probability_max[0] ?? 0,
     updatedAt: c.time,
     commute: { morning: nextAt(8), evening: nextAt(19) },
+    source: 'open-meteo',
   }
+}
+
+/**
+ * 기상청(서버 함수 /api/weather)을 먼저 시도하고, 실패하면 Open-Meteo로 대체.
+ * 로컬 개발(npm run dev)에서는 서버 함수가 없어서 자동으로 Open-Meteo가 쓰인다.
+ */
+export async function fetchWeatherAuto(lat: number, lon: number, signal?: AbortSignal): Promise<Weather> {
+  // 좌표를 소수 둘째 자리(약 1km)로 맞춰서 같은 동네 요청이 CDN 캐시를 같이 쓰게 한다
+  const q = `lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`
+  try {
+    const res = await fetch(`/api/weather?${q}`, { signal })
+    if (res.ok) {
+      const data = (await res.json()) as Weather
+      if (data.source === 'kma' && typeof data.temp === 'number') return data
+    }
+  } catch (e) {
+    if (signal?.aborted) throw e // 화면을 떠난 경우는 대체 호출도 하지 않음
+  }
+  return fetchWeather(lat, lon, signal)
 }

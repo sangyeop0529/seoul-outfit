@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { HourForecast, Weather } from './types'
-import { fetchWeather } from './lib/weather'
+import { fetchWeatherAuto } from './lib/weather'
 import { describeWeather } from './lib/weatherCode'
 import { getTier, recommendOutfit } from './lib/outfit'
 import { shareCard } from './lib/shareCard'
@@ -25,7 +25,7 @@ export default function App() {
     (signal?: AbortSignal) => {
       const id = ++requestId.current
       setStatus('loading')
-      fetchWeather(place.lat, place.lon, signal)
+      fetchWeatherAuto(place.lat, place.lon, signal)
         .then((w) => {
           if (id !== requestId.current) return // 그 사이 지역이 바뀌었으면 무시
           setWeather(w)
@@ -223,7 +223,12 @@ function WeatherView({ weather: w, placeName }: { weather: Weather; placeName: s
       </section>
 
       <footer className="footer">
-        {time} 기준 · {placeName} · 날씨 데이터 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
+        {time} 기준 · {placeName} · 날씨 데이터{' '}
+        {w.source === 'kma' ? (
+          <a href="https://www.weather.go.kr/" target="_blank" rel="noreferrer">기상청</a>
+        ) : (
+          <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
+        )}
       </footer>
     </>
   )
