@@ -132,8 +132,11 @@ export async function drawShareCard({ weather: w, outfit, placeName }: CardData)
   }
   if (img) {
     const ground = SHEET_TOP - 56 + 6
-    const h = Math.min(660, ground - textBottom)
-    const iw = (h * 5) / 6
+    // 기본 그림(400×480) 기준으로 사람 크기를 정하고, 우산 그림처럼 더 긴 그림은 위로만 길어지게 한다
+    let scale = Math.min(660, ground - textBottom) / 480
+    scale = Math.min(scale, (ground - textBottom) / img.naturalHeight) // 글자와 겹치면 줄임
+    const iw = img.naturalWidth * scale
+    const h = img.naturalHeight * scale
     // 발밑 그림자
     const shadow = ctx.createRadialGradient(W / 2, ground, 0, W / 2, ground, 200)
     shadow.addColorStop(0, 'rgba(29, 39, 64, 0.16)')

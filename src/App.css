@@ -87,7 +87,8 @@ button, select { font: inherit; color: inherit; }
 
 /* 커플이 하늘 아래 시트 위에 서 있게: 그림 아래쪽이 시트 경계와 맞닿는다 */
 .figure { position: relative; display: flex; justify-content: center; margin-top: 4px; }
-.figure-img { display: block; width: min(62vw, 250px); aspect-ratio: 5 / 6; object-fit: contain; }
+/* 너비를 고정하고 높이는 그림 비율대로: 우산 그림은 위로 더 길어서 사람 크기는 기본 그림과 같다 */
+.figure-img { display: block; width: min(62vw, 250px); height: auto; }
 .figure::after {
   /* 발밑 그림자 */
   content: '';
