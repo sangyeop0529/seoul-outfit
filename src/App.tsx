@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { HourForecast, Weather } from './types'
-import { fetchWeatherAuto } from './lib/weather'
-import { describeWeather } from './lib/weatherCode'
+import type { DayForecast, HourForecast, Weather } from './types'
+import { fetchWeatherAuto, fetchWeekly } from './lib/weather'
+import { describeWeather, isSnow } from './lib/weatherCode'
 import { getTier, recommendOutfit } from './lib/outfit'
 import { shareCard } from './lib/shareCard'
 import { CITIES, loadSavedPlace, nearestCityName, savePlace, type Place } from './data/cities'
@@ -14,6 +14,7 @@ const STALE_MS = 10 * 60 * 1000 // 10분
 export default function App() {
   const [place, setPlace] = useState<Place>(loadSavedPlace)
   const [weather, setWeather] = useState<Weather | null>(null)
+  const [weekly, setWeekly] = useState<DayForecast[]>([])
   const [status, setStatus] = useState<Status>('loading')
   const [error, setError] = useState('')
   const [locating, setLocating] = useState(false)
@@ -25,6 +26,10 @@ export default function App() {
     (signal?: AbortSignal) => {
       const id = ++requestId.current
       setStatus('loading')
+      // 주간 예보는 따로 받고, 실패해도 메인 화면에는 영향 없게
+      fetchWeekly(place.lat, place.lon, signal)
+        .then((days) => id === requestId.current && setWeekly(days))
+        .catch(() => id === requestId.current && setWeekly([]))
       fetchWeatherAuto(place.lat, place.lon, signal)
         .then((w) => {
           if (id !== requestId.current) return // 그 사이 지역이 바뀌었으면 무시
@@ -60,6 +65,7 @@ export default function App() {
   }, [load])
 
   const changePlace = (next: Place) => {
+    setWeekly([])
     setWeather(null) // 이전 지역 날씨가 새 지역 이름으로 잠깐 보이지 않게 (스켈레톤 표시)
     setPlace(next)
     savePlace(next)
@@ -153,12 +159,12 @@ export default function App() {
         </p>
       )}
 
-      {weather && <WeatherView weather={weather} placeName={place.name} />}
+      {weather && <WeatherView weather={weather} weekly={weekly} placeName={place.name} />}
     </main>
   )
 }
 
-function WeatherView({ weather: w, placeName }: { weather: Weather; placeName: string }) {
+function WeatherView({ weather: w, weekly, placeName }: { weather: Weather; weekly: DayForecast[]; placeName: string }) {
   const sky = describeWeather(w.code)
   const outfit = recommendOutfit(w)
   const time = w.updatedAt.slice(11, 16) // "2026-12-14T11:30" → "11:30"
@@ -222,10 +228,29 @@ function WeatherView({ weather: w, placeName }: { weather: Weather; placeName: s
           ))}
       </section>
 
+      {weekly.length > 0 && (
+        <section className="week">
+          <h3>이번 주 옷차림</h3>
+          <ul className="week-list">
+            {weekly.map((d) => (
+              <WeekDay key={d.date} day={d} />
+            ))}
+          </ul>
+        </section>
+      )}
+
       <footer className="footer">
         {time} 기준 · {placeName} · 날씨 데이터{' '}
         {w.source === 'kma' ? (
-          <a href="https://www.weather.go.kr/" target="_blank" rel="noreferrer">기상청</a>
+          <>
+            <a href="https://www.weather.go.kr/" target="_blank" rel="noreferrer">기상청</a>
+            {weekly.length > 0 && (
+              <>
+                {' '}· 주간{' '}
+                <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
+              </>
+            )}
+          </>
         ) : (
           <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
         )}
@@ -315,5 +340,28 @@ function WeatherFx({ kind }: { kind: 'rain' | 'snow' }) {
         />
       ))}
     </div>
+  )
+}
+
+/** 주간 옷차림 칩 하나: 요일, 대표 옷, 최저/최고, 비·눈 */
+function WeekDay({ day }: { day: DayForecast }) {
+  const [y, m, d] = day.date.split('-').map(Number)
+  const weekday = '일월화수목금토'[new Date(y, m - 1, d).getDay()]
+  // 하루 전체 옷차림은 최저·최고의 중간 기온으로 판단
+  const tier = getTier((day.min + day.max) / 2)
+  const mark = isSnow(day.code) ? '❄️' : day.rainChance >= 50 ? '☂️' : ''
+  return (
+    <li className="week-day">
+      <span className="week-name">
+        {weekday} <small>{m}/{d}</small>
+      </span>
+      <span className="week-item">{tier.items[0]}</span>
+      <span className="week-temp">
+        {Math.round(day.min)}° / {Math.round(day.max)}°
+      </span>
+      <span className="week-mark" aria-label={mark ? (mark === '❄️' ? '눈' : '비') : undefined}>
+        {mark || '\u00a0'}
+      </span>
+    </li>
   )
 }

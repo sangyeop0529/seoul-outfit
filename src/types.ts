@@ -38,3 +38,12 @@ export interface Outfit {
 
 /** 그림·효과를 바꾸는 하늘 상태 */
 export type Condition = 'clear' | 'rain' | 'snow'
+
+/** 주간 옷차림용 하루 예보 */
+export interface DayForecast {
+  date: string       // "2026-12-15"
+  min: number
+  max: number
+  rainChance: number // 최대 강수확률 (%)
+  code: number       // WMO 날씨 코드
+}

@@ -1,4 +1,4 @@
-import type { HourForecast, Weather } from '../types'
+import type { DayForecast, HourForecast, Weather } from '../types'
 
 const buildUrl = (lat: number, lon: number) =>
   'https://api.open-meteo.com/v1/forecast' +
@@ -88,4 +88,31 @@ export async function fetchWeatherAuto(lat: number, lon: number, signal?: AbortS
     if (signal?.aborted) throw e // 화면을 떠난 경우는 대체 호출도 하지 않음
   }
   return fetchWeather(lat, lon, signal)
+}
+
+/** 주간 예보 (내일부터 6일): 기상청 단기예보는 기간이 짧아서 Open-Meteo 사용 */
+export async function fetchWeekly(lat: number, lon: number, signal?: AbortSignal): Promise<DayForecast[]> {
+  const url =
+    'https://api.open-meteo.com/v1/forecast' +
+    `?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` +
+    '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code' +
+    '&timezone=Asia%2FSeoul&forecast_days=7'
+  const res = await fetch(url, { signal })
+  if (!res.ok) throw new Error(`주간 예보를 불러오지 못했어요 (${res.status})`)
+  const { daily: d } = (await res.json()) as {
+    daily: {
+      time: string[]
+      temperature_2m_max: number[]
+      temperature_2m_min: number[]
+      precipitation_probability_max: (number | null)[]
+      weather_code: number[]
+    }
+  }
+  return d.time.slice(1).map((date, i) => ({
+    date,
+    max: d.temperature_2m_max[i + 1],
+    min: d.temperature_2m_min[i + 1],
+    rainChance: d.precipitation_probability_max[i + 1] ?? 0,
+    code: d.weather_code[i + 1],
+  }))
 }
