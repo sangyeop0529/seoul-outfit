@@ -90,7 +90,9 @@ function WeatherView({ weather: w }: { weather: Weather }) {
             <p className="meta">
               {Math.round(w.todayMin)}° / {Math.round(w.todayMax)}°
               <br />
-              강수 {w.rainChance}% · 바람 {w.windSpeed.toFixed(1)}m/s
+              강수 {w.rainChance}%
+              <br />
+              바람 {w.windSpeed.toFixed(1)}m/s
             </p>
           </div>
           <img
