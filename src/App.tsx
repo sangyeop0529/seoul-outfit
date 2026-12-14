@@ -26,16 +26,18 @@ export default function App() {
     (signal?: AbortSignal) => {
       const id = ++requestId.current
       setStatus('loading')
-      // 주간 예보는 따로 받고, 실패해도 메인 화면에는 영향 없게
-      fetchWeekly(place.lat, place.lon, signal)
-        .then((days) => id === requestId.current && setWeekly(days))
-        .catch(() => id === requestId.current && setWeekly([]))
       fetchWeatherAuto(place.lat, place.lon, signal)
         .then((w) => {
           if (id !== requestId.current) return // 그 사이 지역이 바뀌었으면 무시
           setWeather(w)
           setStatus('done')
           lastLoadedAt.current = Date.now()
+          // 주간: 기상청 데이터면 응답에 포함되어 있고, 대체(Open-Meteo)일 때만 따로 받는다
+          if (w.source === 'kma') setWeekly(w.daily ?? [])
+          else
+            fetchWeekly(place.lat, place.lon, signal)
+              .then((days) => id === requestId.current && setWeekly(days))
+              .catch(() => id === requestId.current && setWeekly([]))
         })
         .catch((e: unknown) => {
           if (signal?.aborted || id !== requestId.current) return
@@ -244,12 +246,6 @@ function WeatherView({ weather: w, weekly, placeName }: { weather: Weather; week
         {w.source === 'kma' ? (
           <>
             <a href="https://www.weather.go.kr/" target="_blank" rel="noreferrer">기상청</a>
-            {weekly.length > 0 && (
-              <>
-                {' '}· 주간{' '}
-                <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
-              </>
-            )}
           </>
         ) : (
           <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>

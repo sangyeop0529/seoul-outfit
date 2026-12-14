@@ -15,6 +15,7 @@ export interface Weather {
     evening: HourForecast // 다가오는 저녁 7시
   }
   source: 'kma' | 'open-meteo' // 데이터 출처 (화면 하단 표시용)
+  daily?: DayForecast[] // 기상청 단기예보로 만든 내일 이후 일별 예보 (최대 4일)
 }
 
 /** 특정 시각의 예보 */

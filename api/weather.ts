@@ -6,13 +6,43 @@
  *
  * 필요한 환경변수: KMA_SERVICE_KEY (공공데이터포털 '일반 인증키(Decoding)')
  */
-import type { HourForecast, Weather } from '../src/types'
+import type { DayForecast, HourForecast, Weather } from '../src/types'
 
 declare const process: { env: Record<string, string | undefined> }
 
 export const config = { regions: ['icn1'] } // 서울 리전: 기상청과 가깝고 빠르다
 
 const BASE = 'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0'
+const MID_BASE = 'https://apis.data.go.kr/1360000/MidFcstInfoService'
+
+/**
+ * 중기예보 지역 코드: 기온(ta)은 도시별, 육상(land: 강수확률·날씨)은 권역별.
+ * 위치는 가장 가까운 도시의 코드를 쓴다.
+ */
+const MID_REGIONS: { lat: number; lon: number; ta: string; land: string }[] = [
+  { lat: 37.5665, lon: 126.978, ta: '11B10101', land: '11B00000' }, // 서울
+  { lat: 37.4563, lon: 126.7052, ta: '11B20201', land: '11B00000' }, // 인천
+  { lat: 37.2636, lon: 127.0286, ta: '11B20601', land: '11B00000' }, // 수원
+  { lat: 37.8813, lon: 127.7298, ta: '11D10301', land: '11D10000' }, // 춘천
+  { lat: 37.7519, lon: 128.8761, ta: '11D20501', land: '11D20000' }, // 강릉
+  { lat: 36.6424, lon: 127.489, ta: '11C10301', land: '11C10000' }, // 청주
+  { lat: 36.48, lon: 127.289, ta: '11C20404', land: '11C20000' }, // 세종
+  { lat: 36.3504, lon: 127.3845, ta: '11C20401', land: '11C20000' }, // 대전
+  { lat: 35.8242, lon: 127.148, ta: '11F10201', land: '11F10000' }, // 전주
+  { lat: 35.1595, lon: 126.8526, ta: '11F20501', land: '11F20000' }, // 광주
+  { lat: 35.8714, lon: 128.6014, ta: '11H10701', land: '11H10000' }, // 대구
+  { lat: 36.019, lon: 129.3435, ta: '11H10201', land: '11H10000' }, // 포항
+  { lat: 35.5384, lon: 129.3114, ta: '11H20101', land: '11H20000' }, // 울산
+  { lat: 35.228, lon: 128.6811, ta: '11H20301', land: '11H20000' }, // 창원
+  { lat: 35.1796, lon: 129.0756, ta: '11H20201', land: '11H20000' }, // 부산
+  { lat: 33.4996, lon: 126.5312, ta: '11G00201', land: '11G00000' }, // 제주
+]
+
+function nearestMidRegion(lat: number, lon: number) {
+  return MID_REGIONS.reduce((best, r) =>
+    (r.lat - lat) ** 2 + (r.lon - lon) ** 2 < (best.lat - lat) ** 2 + (best.lon - lon) ** 2 ? r : best,
+  )
+}
 const CACHE = 'public, s-maxage=600, stale-while-revalidate=600' // CDN 10분 캐시
 
 // ---------- 위경도 → 기상청 격자(nx, ny) : 기상청 활용가이드의 LCC 변환식 ----------
@@ -69,6 +99,13 @@ export function minMaxBase(now: number) {
   return { date: ymd(new Date(t.getTime() - 24 * 3600_000)), time: '2300' }
 }
 
+/** 중기예보 발표: 2026.11.26부터 매일 18시 1회 → 18시 30분 전이면 어제 18시 발표 */
+export function midBase(now: number) {
+  const t = kstNow(now - 30 * 60_000)
+  const d = t.getUTCHours() >= 18 ? t : new Date(t.getTime() - 24 * 3600_000)
+  return `${ymd(d)}1800`
+}
+
 // ---------- 날씨 코드·체감온도 ----------
 /** 기상청 PTY(강수형태)·SKY(하늘상태) → 앱에서 쓰는 WMO 코드 */
 export function toWmo(pty: number, sky: number): number {
@@ -102,7 +139,7 @@ async function callKma(op: string, key: string, base: { date: string; time: stri
   const params = new URLSearchParams({
     serviceKey: key,
     pageNo: '1',
-    numOfRows: '1000',
+    numOfRows: '2000', // 단기예보 5일치(시간별 × 항목 12개)가 다 들어오게
     dataType: 'JSON',
     base_date: base.date,
     base_time: base.time,
@@ -127,6 +164,56 @@ async function callKma(op: string, key: string, base: { date: string; time: stri
   return json.response?.body?.items?.item ?? []
 }
 
+/** 중기예보 한 건 조회 (응답 항목은 1개 객체) */
+async function callMid(op: string, key: string, regId: string, tmFc: string) {
+  const params = new URLSearchParams({ serviceKey: key, pageNo: '1', numOfRows: '10', dataType: 'JSON', regId, tmFc })
+  const res = await fetch(`${MID_BASE}/${op}?${params}`, { signal: AbortSignal.timeout(5000) })
+  const text = await res.text()
+  const json = JSON.parse(text) as { response?: { header?: { resultCode?: string }; body?: { items?: { item?: Record<string, unknown>[] } } } }
+  if (json.response?.header?.resultCode !== '00') {
+    throw new Error(`KMA ${op}: ${res.status} ${text.split(key).join('***').slice(0, 200)}`)
+  }
+  return json.response?.body?.items?.item?.[0] ?? {}
+}
+
+/** 중기예보 날씨 문구 → WMO 코드 ("구름많고 비", "흐리고 눈" 등) */
+function wfToWmo(wf: string): number {
+  if (wf.includes('눈')) return 71
+  if (wf.includes('비') || wf.includes('소나기')) return 61
+  if (wf.includes('흐림') || wf.includes('흐리')) return 3
+  if (wf.includes('구름')) return 2
+  return 0
+}
+
+/** 오전·오후 날씨 중 대표: 눈 > 비 > 오후 하늘 상태 */
+function dayCode(codes: number[]): number {
+  if (codes.includes(71)) return 71
+  if (codes.includes(61)) return 61
+  return codes[codes.length - 1] ?? 0
+}
+
+/** 중기예보 → 일별 예보 (발표일 기준 n일 뒤 필드: taMin{n}, rnSt{n}Am/Pm, wf{n}Am/Pm, 8일 이후는 오전·오후 구분 없음) */
+export function buildMidDaily(ta: Record<string, unknown>, land: Record<string, unknown>, tmFc: string, dates: string[]): DayForecast[] {
+  const base = Date.UTC(+tmFc.slice(0, 4), +tmFc.slice(4, 6) - 1, +tmFc.slice(6, 8))
+  const out: DayForecast[] = []
+  for (const date of dates) {
+    const n = Math.round((Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) - base) / 86400_000)
+    const min = Number(ta[`taMin${n}`])
+    const max = Number(ta[`taMax${n}`])
+    if (!Number.isFinite(min) || !Number.isFinite(max) || ta[`taMin${n}`] === undefined) continue
+    const pops = [land[`rnSt${n}Am`], land[`rnSt${n}Pm`], land[`rnSt${n}`]].map(Number).filter(Number.isFinite)
+    const wfs = [land[`wf${n}Am`], land[`wf${n}Pm`], land[`wf${n}`]].filter((v): v is string => typeof v === 'string')
+    out.push({
+      date,
+      min,
+      max,
+      rainChance: pops.length ? Math.max(...pops) : 0,
+      code: dayCode(wfs.map(wfToWmo)),
+    })
+  }
+  return out
+}
+
 /** 예보 항목들을 시각별로 묶기: { '202612140900': { TMP: 3, POP: 20, ... } } */
 function groupForecast(items: KmaItem[]) {
   const byTime = new Map<string, Record<string, number>>()
@@ -142,6 +229,36 @@ function groupForecast(items: KmaItem[]) {
 }
 
 const toIso = (key: string) => `${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(6, 8)}T${key.slice(8, 10)}:${key.slice(10, 12)}`
+
+/** 내일부터 예보가 있는 날까지 일별 요약 (주간 옷차림용) */
+export function buildDaily(fcst: KmaItem[], today: string): DayForecast[] {
+  const hours = groupForecast(fcst)
+  const extremes = new Map<string, { TMN?: number; TMX?: number }>()
+  for (const it of fcst) {
+    if (it.category !== 'TMN' && it.category !== 'TMX') continue
+    const e = extremes.get(it.fcstDate!) ?? {}
+    e[it.category] = Number(it.fcstValue)
+    extremes.set(it.fcstDate!, e)
+  }
+  const dates = [...new Set([...hours.keys()].map((k) => k.slice(0, 8)))].filter((d) => d > today).sort()
+
+  return dates.map((date) => {
+    const rows = [...hours.entries()].filter(([k]) => k.startsWith(date)).map(([, r]) => r)
+    const temps = rows.map((r) => r.TMP).filter((v) => v !== undefined)
+    const e = extremes.get(date) ?? {}
+    // 하루 중 눈이 한 번이라도 있으면 눈, 비가 있으면 비, 없으면 낮 12시 하늘 상태
+    const ptys = rows.map((r) => r.PTY ?? 0)
+    const pty = ptys.some((p) => p === 3 || p === 7) ? 3 : ptys.find((p) => p > 0) ?? 0
+    const noon = hours.get(`${date}1200`) ?? rows[0]
+    return {
+      date: `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`,
+      min: e.TMN ?? Math.min(...temps),
+      max: e.TMX ?? Math.max(...temps),
+      rainChance: Math.max(0, ...rows.map((r) => r.POP ?? 0)),
+      code: toWmo(pty, noon?.SKY ?? 1),
+    }
+  }).filter((d) => Number.isFinite(d.min) && Number.isFinite(d.max))
+}
 
 /** 기상청 응답 3개를 앱의 Weather 형태로 합치기 */
 export function buildWeather(ncst: KmaItem[], fcst: KmaItem[], minMax: KmaItem[], ncstAt: { date: string; time: string }): Weather {
@@ -200,6 +317,7 @@ export function buildWeather(ncst: KmaItem[], fcst: KmaItem[], minMax: KmaItem[]
     updatedAt: toIso(nowKey),
     commute: { morning: nextAt(8), evening: nextAt(19) },
     source: 'kma',
+    daily: buildDaily(fcst, today),
   }
 }
 
@@ -233,6 +351,27 @@ export async function GET(request: Request): Promise<Response> {
       callKma('getVilageFcst', key, minMaxBase(now), nx, ny),
     ])
     const weather = buildWeather(ncst, fcst, minMax, nBase)
+
+    // 주간: 단기예보가 없는 날을 중기예보로 채워 내일부터 6일
+    const daily = weather.daily ?? []
+    const tomorrow = Date.UTC(+nBase.date.slice(0, 4), +nBase.date.slice(4, 6) - 1, +nBase.date.slice(6, 8)) + 86400_000
+    const wanted = Array.from({ length: 6 }, (_, i) => new Date(tomorrow + i * 86400_000).toISOString().slice(0, 10))
+    const missing = wanted.filter((d) => !daily.some((x) => x.date === d))
+    if (missing.length) {
+      try {
+        const region = nearestMidRegion(lat, lon)
+        const tmFc = midBase(now)
+        const [ta, land] = await Promise.all([
+          callMid('getMidTa', key, region.ta, tmFc),
+          callMid('getMidLandFcst', key, region.land, tmFc),
+        ])
+        daily.push(...buildMidDaily(ta, land, tmFc, missing))
+      } catch (e) {
+        console.error('mid forecast failed', e) // 중기예보 실패 시 단기예보 날짜만 보여줌
+      }
+    }
+    weather.daily = daily.filter((d) => wanted.includes(d.date)).sort((a, b) => a.date.localeCompare(b.date))
+
     return Response.json(weather, { headers: { 'Cache-Control': CACHE } })
   } catch (e) {
     console.error(e)
