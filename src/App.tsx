@@ -40,7 +40,7 @@ export default function App() {
         </button>
       </header>
 
-      {status === 'loading' && !weather && <p className="message">날씨를 불러오는 중…</p>}
+      {status === 'loading' && !weather && <Skeleton />}
 
       {status === 'error' && (
         <p className="message error">
@@ -99,8 +99,14 @@ function WeatherView({ weather: w }: { weather: Weather }) {
       </section>
 
       <section className="commute">
-        <CommuteCard title="출근" hour={w.commute.morning} today={w.updatedAt} />
-        <CommuteCard title="퇴근" hour={w.commute.evening} today={w.updatedAt} />
+        {[
+          { title: '출근', hour: w.commute.morning },
+          { title: '퇴근', hour: w.commute.evening },
+        ]
+          .sort((a, b) => a.hour.time.localeCompare(b.hour.time)) // 시간이 빠른 카드가 왼쪽
+          .map(({ title, hour }) => (
+            <CommuteCard key={title} title={title} hour={hour} today={w.updatedAt} />
+          ))}
       </section>
 
       <footer className="footer">
@@ -128,6 +134,28 @@ function CommuteCard({ title, hour, today }: { title: string; hour: HourForecast
       <p className="commute-label">{tier.label}</p>
       <p className="commute-items">{tier.items.slice(0, 2).join(' · ')}</p>
       {hour.rainChance >= 50 && <p className="commute-rain">☂️ 우산 {hour.rainChance}%</p>}
+    </div>
+  )
+}
+
+/** 날씨를 받아오는 동안 실제 화면과 같은 모양의 회색 틀을 보여준다 */
+function Skeleton() {
+  return (
+    <div className="skeleton" aria-busy="true" aria-label="날씨를 불러오는 중">
+      <div className="card sk-weather">
+        <div className="sk sk-line short" />
+        <div className="sk sk-temp" />
+        <div className="sk sk-line" />
+      </div>
+      <div className="card">
+        <div className="sk sk-line short" />
+        <div className="sk sk-img" />
+        <div className="sk sk-line" />
+      </div>
+      <div className="commute">
+        <div className="card sk-commute"><div className="sk sk-line" /><div className="sk sk-line short" /></div>
+        <div className="card sk-commute"><div className="sk sk-line" /><div className="sk sk-line short" /></div>
+      </div>
     </div>
   )
 }
