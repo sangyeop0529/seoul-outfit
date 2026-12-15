@@ -31,7 +31,7 @@ export const kids: Edition = {
   tips: {
     feelsColder: (f) => `🥶 체감온도는 ${f}°로 더 추워요. 한 겹 더 입혀 주세요.`,
     snow: '❄️ 눈이 와요. 미끄럽지 않은 신발과 장갑을 챙겨 주세요.',
-    rain: (c) => `☂️ 우비와 장화를 챙겨 주세요 (강수확률 ${c}%)`,
+    rain: (c) => `☂️ 우산과 장화를 챙겨 주세요 (강수확률 ${c}%)`,
     maybeRain: (c) => `🌂 작은 우산을 가방에 넣어 주세요 (강수확률 ${c}%)`,
     bigGap: (g) => `🌡️ 일교차가 ${g}°C예요. 벗고 입기 쉬운 겉옷을 챙겨 주세요.`,
     windy: '💨 바람이 강해요. 바람막이나 모자를 씌워 주세요.',
@@ -40,4 +40,13 @@ export const kids: Edition = {
     dust: (g) => `😷 미세먼지 ${g}이에요. 마스크를 챙기고 바깥 놀이는 줄여 주세요.`,
   },
   air: true,
+  // 날씨별 색 구분은 한국판과 같고, 더 밝고 선명한 파스텔
+  sky: {
+    rain: { top: '#A9B8D9', bottom: '#EEF2FA' }, // 밝은 회청
+    snow: { top: '#C9D8F5', bottom: '#FFFFFF' },
+    hot: { top: '#FFB58A', bottom: '#FFF1D6' }, // 복숭아
+    mild: { top: '#7FD8F0', bottom: '#E6FBFF' }, // 하늘색
+    cool: { top: '#8FC8FF', bottom: '#E5F4FF' }, // 맑은 하늘 (하늘색과 파랑 사이)
+    cold: { top: '#8FB8FF', bottom: '#E3F0FF' }, // 맑은 파랑
+  },
 }

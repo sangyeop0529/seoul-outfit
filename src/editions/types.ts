@@ -1,3 +1,5 @@
+import type { SkyPalette } from '../lib/sky'
+
 /** 기온 구간 하나 (위에서부터 검사해서 처음 맞는 구간을 쓴다) */
 export interface Tier {
   min: number       // 이 기온(°C) 이상이면 이 구간
@@ -36,4 +38,6 @@ export interface Edition {
   }
   /** 미세먼지 표시 여부 */
   air: boolean
+  /** 하늘 색 (없으면 기본 하늘) */
+  sky?: SkyPalette
 }
