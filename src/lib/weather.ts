@@ -1,4 +1,9 @@
 import type { DayForecast, HourForecast, Weather } from '../types'
+import { edition } from '../editions'
+
+/** 아침·오후 시간대 (한국판 8시·19시, 키즈판 9시·16시) */
+const AM = edition.commute.morning.hour
+const PM = edition.commute.evening.hour
 
 const buildUrl = (lat: number, lon: number) =>
   'https://api.open-meteo.com/v1/forecast' +
@@ -66,7 +71,7 @@ export async function fetchWeather(lat: number, lon: number, signal?: AbortSigna
     todayMax: d.temperature_2m_max[0],
     rainChance: d.precipitation_probability_max[0] ?? 0,
     updatedAt: c.time,
-    commute: { morning: nextAt(8), evening: nextAt(19) },
+    commute: { morning: nextAt(AM), evening: nextAt(PM) },
     source: 'open-meteo',
   }
 }
@@ -77,7 +82,7 @@ export async function fetchWeather(lat: number, lon: number, signal?: AbortSigna
  */
 export async function fetchWeatherAuto(lat: number, lon: number, signal?: AbortSignal): Promise<Weather> {
   // 좌표를 소수 둘째 자리(약 1km)로 맞춰서 같은 동네 요청이 CDN 캐시를 같이 쓰게 한다
-  const q = `lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`
+  const q = `lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&am=${AM}&pm=${PM}`
   try {
     const res = await fetch(`/api/weather?${q}`, { signal })
     if (res.ok) {

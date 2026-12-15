@@ -261,7 +261,13 @@ export function buildDaily(fcst: KmaItem[], today: string): DayForecast[] {
 }
 
 /** 기상청 응답 3개를 앱의 Weather 형태로 합치기 */
-export function buildWeather(ncst: KmaItem[], fcst: KmaItem[], minMax: KmaItem[], ncstAt: { date: string; time: string }): Weather {
+export function buildWeather(
+  ncst: KmaItem[],
+  fcst: KmaItem[],
+  minMax: KmaItem[],
+  ncstAt: { date: string; time: string },
+  at = { am: 8, pm: 19 }, // 아침·오후 예보 시각 (키즈판은 9시·16시)
+): Weather {
   const obs: Record<string, number> = {}
   for (const it of ncst) obs[it.category] = Number(it.obsrValue)
 
@@ -315,10 +321,16 @@ export function buildWeather(ncst: KmaItem[], fcst: KmaItem[], minMax: KmaItem[]
     todayMax,
     rainChance,
     updatedAt: toIso(nowKey),
-    commute: { morning: nextAt(8), evening: nextAt(19) },
+    commute: { morning: nextAt(at.am), evening: nextAt(at.pm) },
     source: 'kma',
     daily: buildDaily(fcst, today),
   }
+}
+
+/** ?am=9 같은 시각 파라미터 (0~23 정수가 아니면 기본값) */
+function hourParam(url: URL, name: string, fallback: number): number {
+  const v = Number(url.searchParams.get(name))
+  return url.searchParams.has(name) && Number.isInteger(v) && v >= 0 && v <= 23 ? v : fallback
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -350,7 +362,7 @@ export async function GET(request: Request): Promise<Response> {
       callKma('getVilageFcst', key, vilageBase(now), nx, ny),
       callKma('getVilageFcst', key, minMaxBase(now), nx, ny),
     ])
-    const weather = buildWeather(ncst, fcst, minMax, nBase)
+    const weather = buildWeather(ncst, fcst, minMax, nBase, { am: hourParam(url, 'am', 8), pm: hourParam(url, 'pm', 19) })
 
     // 주간: 단기예보가 없는 날을 중기예보로 채워 내일부터 6일
     const daily = weather.daily ?? []

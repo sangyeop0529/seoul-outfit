@@ -5,6 +5,8 @@ import { describeWeather, isSnow } from './lib/weatherCode'
 import { getCondition, getTier, recommendOutfit } from './lib/outfit'
 import { skyCss, skyFor, type Sky } from './lib/sky'
 import { CITIES, loadSavedPlace, nearestCityName, savePlace, type Place } from './data/cities'
+import { fetchAir, type Air } from './lib/air'
+import { edition } from './editions'
 
 type Status = 'loading' | 'error' | 'done'
 
@@ -15,6 +17,7 @@ export default function App() {
   const [place, setPlace] = useState<Place>(loadSavedPlace)
   const [weather, setWeather] = useState<Weather | null>(null)
   const [weekly, setWeekly] = useState<DayForecast[]>([])
+  const [air, setAir] = useState<Air | null>(null)
   const [status, setStatus] = useState<Status>('loading')
   const [error, setError] = useState('')
   const [locating, setLocating] = useState(false)
@@ -25,6 +28,12 @@ export default function App() {
     (signal?: AbortSignal) => {
       const id = ++requestId.current
       setStatus('loading')
+      // 미세먼지는 날씨와 따로 받는다 (실패해도 화면에는 영향 없음)
+      if (edition.air) {
+        fetchAir(place.lat, place.lon, signal)
+          .then((a) => id === requestId.current && setAir(a))
+          .catch(() => id === requestId.current && setAir(null))
+      }
       fetchWeatherAuto(place.lat, place.lon, signal)
         .then((w) => {
           if (id !== requestId.current) return // 그 사이 지역이 바뀌었으면 무시
@@ -67,6 +76,7 @@ export default function App() {
 
   const changePlace = (next: Place) => {
     setWeekly([])
+    setAir(null)
     setWeather(null) // 이전 지역 날씨가 새 지역 이름으로 잠깐 보이지 않게 (스켈레톤 표시)
     setPlace(next)
     savePlace(next)
@@ -150,13 +160,13 @@ export default function App() {
             {error} 잠시 후 새로고침을 눌러 주세요.
           </p>
         )}
-        {weather ? <Details weather={weather} weekly={weekly} placeName={place.name} /> : <DetailsSkeleton />}
+        {weather ? <Details weather={weather} weekly={weekly} air={air} placeName={place.name} /> : <DetailsSkeleton />}
       </section>
     </div>
   )
 }
 
-/** 하늘 위: 한 줄 답 + 지금 날씨 + 커플 그림 (발이 아래 시트 위에 서 있게) */
+/** 하늘 위: 한 줄 답 + 지금 날씨 + 그림 (발이 아래 시트 위에 서 있게) */
 function Hero({ weather: w }: { weather: Weather }) {
   const outfit = recommendOutfit(w)
   const sky = describeWeather(w.code)
@@ -173,19 +183,20 @@ function Hero({ weather: w }: { weather: Weather }) {
         오늘 {Math.round(w.todayMin)}°~{Math.round(w.todayMax)}°, 강수 {w.rainChance}%
       </p>
       <figure className="figure">
-        <FallbackImg key={outfit.images.join()} className="figure-img" names={outfit.images} alt={`${outfit.label} 날의 옷차림을 한 커플 그림`} />
+        <FallbackImg key={outfit.images.join()} className="figure-img" srcs={outfit.images} alt={edition.figureAlt(outfit.label)} />
       </figure>
     </div>
   )
 }
 
-/** 시트: 옷 목록, 안내, 출퇴근, 이번 주 */
-function Details({ weather: w, weekly, placeName }: { weather: Weather; weekly: DayForecast[]; placeName: string }) {
-  const outfit = recommendOutfit(w)
+/** 시트: 옷 목록, 안내, 미세먼지, 출퇴근(등하원), 이번 주 */
+function Details({ weather: w, weekly, air, placeName }: { weather: Weather; weekly: DayForecast[]; air: Air | null; placeName: string }) {
+  const outfit = recommendOutfit(w, air?.grade)
+  const c = edition.commute
   const time = w.updatedAt.slice(11, 16)
   const commute = [
-    { title: '출근', hour: w.commute.morning },
-    { title: '퇴근', hour: w.commute.evening },
+    { title: c.morning.title, hour: w.commute.morning },
+    { title: c.evening.title, hour: w.commute.evening },
   ].sort((a, b) => a.hour.time.localeCompare(b.hour.time)) // 시간이 빠른 쪽이 먼저
 
   return (
@@ -204,10 +215,19 @@ function Details({ weather: w, weekly, placeName }: { weather: Weather; weekly: 
             ))}
           </ul>
         )}
+        {air && (
+          <p className={`air air-${AIR_CLASS[air.grade]}`}>
+            <span className="air-dot" aria-hidden />
+            미세먼지 <strong>{air.grade}</strong>
+            <span className="air-values">
+              미세 {air.pm10}, 초미세 {air.pm25}㎍/㎥
+            </span>
+          </p>
+        )}
       </div>
 
       <section className="block">
-        <h2>출퇴근 길</h2>
+        <h2>{c.heading}</h2>
         <div className="commute">
           {commute.map(({ title, hour }) => (
             <CommuteCol key={title} title={title} hour={hour} today={w.updatedAt} />
@@ -235,6 +255,16 @@ function Details({ weather: w, weekly, placeName }: { weather: Weather; weekly: 
         ) : (
           <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
         )}
+        {air && (
+          <>
+            <br />
+            미세먼지{' '}
+            <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noreferrer">
+              Open-Meteo·CAMS
+            </a>{' '}
+            예측값
+          </>
+        )}
       </footer>
     </>
   )
@@ -260,7 +290,10 @@ function CommuteCol({ title, hour, today }: { title: string; hour: HourForecast;
 }
 
 /** 좁은 칸에 들어가도록 줄인 옷 이름 */
-const SHORT_WEAR: Record<string, string> = { 트렌치코트: '트렌치' }
+const SHORT_WEAR = edition.shortWear
+
+/** 미세먼지 등급 → 색 클래스 */
+const AIR_CLASS: Record<Air['grade'], string> = { 좋음: 'good', 보통: 'normal', 나쁨: 'bad', 매우나쁨: 'worst' }
 
 /** 이번 주 하루: 그날의 하늘 색 조각 + 요일 + 대표 옷 + 기온 */
 function WeekDay({ day }: { day: DayForecast }) {
@@ -310,10 +343,10 @@ function DetailsSkeleton() {
 }
 
 /** 후보 이미지를 앞에서부터 시도하고, 전부 없으면 숨긴다 (비 그림이 없을 때 기본 그림으로) */
-function FallbackImg({ names, alt, className }: { names: string[]; alt: string; className: string }) {
+function FallbackImg({ srcs, alt, className }: { srcs: string[]; alt: string; className: string }) {
   const [index, setIndex] = useState(0)
-  if (index >= names.length) return null
-  return <img className={className} src={`/outfits/${names[index]}.png`} alt={alt} onError={() => setIndex((i) => i + 1)} />
+  if (index >= srcs.length) return null
+  return <img className={className} src={srcs[index]} alt={alt} onError={() => setIndex((i) => i + 1)} />
 }
 
 // 빗방울·눈송이 위치와 속도 (렌더링마다 바뀌지 않게 고정값)

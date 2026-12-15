@@ -217,6 +217,16 @@ button, select { font: inherit; color: inherit; }
 .sk-block { height: 120px; margin-top: 24px; }
 @keyframes shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
+/* ===== 미세먼지 (키즈판) ===== */
+.air { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 14px; font-size: 15px; color: var(--ink-soft); }
+.air strong { color: var(--ink); font-weight: 800; }
+.air-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.air-good .air-dot { background: #3d8bfd; }
+.air-normal .air-dot { background: #2fae66; }
+.air-bad .air-dot { background: #f0932b; }
+.air-worst .air-dot { background: #e0473b; }
+.air-values { font-size: 13px; font-variant-numeric: tabular-nums; }
+
 /* ===== 태블릿·큰 화면 =====
    600px 이상(태블릿 세로·폴드 펼침): 하늘과 시트를 화면 끝까지 채우고, 내용은 가운데 620px 폭으로 */
 @media (min-width: 600px) {
