@@ -29,6 +29,7 @@ export interface UiText {
   weekHeading: string
   weekdays: string[] // 일요일부터 7개
   dayOfMonth: (d: number) => string
+  dateLabel: (month: number, day: number, weekday: string) => string // 하늘 위 오늘 날짜
   // 미세먼지
   airLabel: string
   airValues: (pm10: number, pm25: number) => string

@@ -21,6 +21,7 @@ export const ko: UiText = {
   weekHeading: '이번 주',
   weekdays: ['일', '월', '화', '수', '목', '금', '토'],
   dayOfMonth: (d) => `${d}일`,
+  dateLabel: (m, d, wd) => `${m}월 ${d}일 (${wd})`,
   airLabel: '미세먼지',
   airValues: (pm10, pm25) => `미세 ${pm10}, 초미세 ${pm25}㎍/㎥`,
   airGrade: { good: '좋음', normal: '보통', bad: '나쁨', worst: '매우나쁨' },

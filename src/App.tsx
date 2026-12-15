@@ -172,12 +172,19 @@ export default function App() {
   )
 }
 
+/** 날씨 기준 시각("2026-12-15T15:00", 그 지역 시간)의 날짜 → "12월 15일 (화)" */
+function todayLabel(iso: string) {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
+  return edition.ui.dateLabel(m, d, edition.ui.weekdays[new Date(y, m - 1, d).getDay()])
+}
+
 /** 하늘 위: 한 줄 답 + 지금 날씨 + 그림 (발이 아래 시트 위에 서 있게) */
 function Hero({ weather: w }: { weather: Weather }) {
   const outfit = recommendOutfit(w)
   const sky = describeWeather(w.code)
   return (
     <div className="hero">
+      <p className="date">{todayLabel(w.updatedAt)}</p>
       <h1 className="answer">{outfit.headline}</h1>
       <p className="temp" aria-label={edition.ui.nowAria(Math.round(w.temp))}>
         {Math.round(w.temp)}°

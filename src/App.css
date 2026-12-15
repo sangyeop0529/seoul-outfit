@@ -72,6 +72,7 @@ button, select { font: inherit; color: inherit; }
 
 /* ===== 한 줄 답 + 그림 ===== */
 .hero { position: relative; z-index: 2; margin-top: 22px; }
+.date { margin-bottom: 4px; font-size: 14px; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .answer {
   font-size: clamp(30px, 8.6vw, 38px);
   font-weight: 800;
