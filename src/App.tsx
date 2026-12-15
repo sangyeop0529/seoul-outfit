@@ -259,10 +259,21 @@ function Details({ weather: w, weekly, air, placeName }: { weather: Weather; wee
           <>
             <br />
             미세먼지{' '}
-            <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noreferrer">
-              Open-Meteo·CAMS
-            </a>{' '}
-            예측값
+            {air.source === 'airkorea' ? (
+              <>
+                <a href="https://www.airkorea.or.kr/" target="_blank" rel="noreferrer">
+                  에어코리아
+                </a>{' '}
+                {air.station} 측정소 (실시간 미확정 자료)
+              </>
+            ) : (
+              <>
+                <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noreferrer">
+                  Open-Meteo·CAMS
+                </a>{' '}
+                예측값
+              </>
+            )}
           </>
         )}
       </footer>
