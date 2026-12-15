@@ -12,7 +12,10 @@ function siteMeta(edition: EditionId): Plugin {
         .replace(/__SITE_TITLE__/g, m.title)
         .replace(/__SITE_DESCRIPTION__/g, m.description)
         .replace(/__SITE_APP_TITLE__/g, m.appTitle)
-        .replace(/__SITE_MANIFEST__/g, m.manifest),
+        .replace(/__SITE_MANIFEST__/g, m.manifest)
+        .replace(/__SITE_FAVICON__/g, m.favicon)
+        .replace(/__SITE_APPLE_ICON__/g, m.appleIcon)
+        .replace(/__SITE_THEME__/g, m.themeColor),
   }
 }
 
