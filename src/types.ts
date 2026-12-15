@@ -49,3 +49,12 @@ export interface DayForecast {
   rainChance: number // 최대 강수확률 (%)
   code: number       // WMO 날씨 코드
 }
+
+/** 날씨를 볼 장소 */
+export interface Place {
+  id: string   // 도시 id 또는 'gps'
+  name: string // 화면에 보여줄 이름
+  lat: number
+  lon: number
+  jmaOffice?: string // 일본판: 기상청 주간예보 지역 코드 (예: 도쿄 130000)
+}

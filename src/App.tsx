@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Condition, DayForecast, HourForecast, Weather } from './types'
-import { fetchWeatherAuto, fetchWeekly } from './lib/weather'
+import { fetchWeatherAuto, fetchWeekly, fetchWeeklyJma } from './lib/weather'
 import { describeWeather, isSnow } from './lib/weatherCode'
 import { getCondition, getTier, recommendOutfit } from './lib/outfit'
 import { skyCss, skyFor, type Sky } from './lib/sky'
-import { CITIES, loadSavedPlace, nearestCityName, savePlace, type Place } from './data/cities'
+import { CITIES, loadSavedPlace, nearestCity, savePlace, type Place } from './data/cities'
 import { fetchAir, type Air } from './lib/air'
 import { edition } from './editions'
 
@@ -17,6 +17,7 @@ export default function App() {
   const [place, setPlace] = useState<Place>(loadSavedPlace)
   const [weather, setWeather] = useState<Weather | null>(null)
   const [weekly, setWeekly] = useState<DayForecast[]>([])
+  const [weeklyJma, setWeeklyJma] = useState(false) // 일본판: 주간 예보에 일본 기상청 값을 썼는지 (출처 표시용)
   const [air, setAir] = useState<Air | null>(null)
   const [status, setStatus] = useState<Status>('loading')
   const [error, setError] = useState('')
@@ -42,6 +43,14 @@ export default function App() {
           lastLoadedAt.current = Date.now()
           // 주간: 기상청 데이터면 응답에 포함되어 있고, 대체(Open-Meteo)일 때만 따로 받는다
           if (w.source === 'kma') setWeekly(w.daily ?? [])
+          else if (edition.weather === 'jma')
+            fetchWeeklyJma(place, signal)
+              .then((r) => {
+                if (id !== requestId.current) return
+                setWeekly(r.days)
+                setWeeklyJma(r.jma)
+              })
+              .catch(() => id === requestId.current && setWeekly([]))
           else
             fetchWeekly(place.lat, place.lon, signal)
               .then((days) => id === requestId.current && setWeekly(days))
@@ -76,6 +85,7 @@ export default function App() {
 
   const changePlace = (next: Place) => {
     setWeekly([])
+    setWeeklyJma(false)
     setAir(null)
     setWeather(null) // 이전 지역 날씨가 새 지역 이름으로 잠깐 보이지 않게 (스켈레톤 표시)
     setPlace(next)
@@ -91,11 +101,13 @@ export default function App() {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         setLocating(false)
+        const near = nearestCity(coords.latitude, coords.longitude)
         changePlace({
           id: 'gps',
-          name: edition.ui.myLocationName(nearestCityName(coords.latitude, coords.longitude)),
+          name: edition.ui.myLocationName(near.name),
           lat: coords.latitude,
           lon: coords.longitude,
+          jmaOffice: near.jmaOffice, // 일본판 주간예보는 가장 가까운 도시의 예보 지역을 쓴다
         })
       },
       () => {
@@ -160,7 +172,7 @@ export default function App() {
             {error} {edition.ui.retryHint}
           </p>
         )}
-        {weather ? <Details weather={weather} weekly={weekly} air={air} placeName={place.name} /> : <DetailsSkeleton />}
+        {weather ? <Details weather={weather} weekly={weekly} weeklyJma={weeklyJma} air={air} placeName={place.name} /> : <DetailsSkeleton />}
       </section>
     </div>
   )
@@ -190,7 +202,19 @@ function Hero({ weather: w }: { weather: Weather }) {
 }
 
 /** 시트: 옷 목록, 안내, 미세먼지, 출퇴근(등하원), 이번 주 */
-function Details({ weather: w, weekly, air, placeName }: { weather: Weather; weekly: DayForecast[]; air: Air | null; placeName: string }) {
+function Details({
+  weather: w,
+  weekly,
+  weeklyJma,
+  air,
+  placeName,
+}: {
+  weather: Weather
+  weekly: DayForecast[]
+  weeklyJma: boolean
+  air: Air | null
+  placeName: string
+}) {
   const outfit = recommendOutfit(w, air?.grade)
   const c = edition.commute
   const time = w.updatedAt.slice(11, 16)
@@ -254,6 +278,16 @@ function Details({ weather: w, weekly, air, placeName }: { weather: Weather; wee
           <a href="https://www.weather.go.kr/" target="_blank" rel="noreferrer">{edition.ui.kmaName}</a>
         ) : (
           <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
+        )}
+        {weeklyJma && weekly.length > 0 && (
+          <>
+            <br />
+            {edition.ui.weeklyLabel}{' '}
+            <a href="https://www.jma.go.jp/" target="_blank" rel="noreferrer">
+              {edition.ui.jmaName}
+            </a>
+            {edition.ui.processedNote}
+          </>
         )}
         {air && (
           <>

@@ -15,12 +15,13 @@ function siteMeta(edition: EditionId): Plugin {
         .replace(/__SITE_MANIFEST__/g, m.manifest)
         .replace(/__SITE_FAVICON__/g, m.favicon)
         .replace(/__SITE_APPLE_ICON__/g, m.appleIcon)
-        .replace(/__SITE_THEME__/g, m.themeColor),
+        .replace(/__SITE_THEME__/g, m.themeColor)
+        .replace(/__SITE_LANG__/g, m.lang),
   }
 }
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', 'VITE_') // .env 파일과 Vercel 환경변수 모두 읽힌다
-  const edition: EditionId = env.VITE_EDITION === 'kids' ? 'kids' : 'kr'
+  const edition: EditionId = env.VITE_EDITION === 'kids' || env.VITE_EDITION === 'jp' ? env.VITE_EDITION : 'kr'
   return { plugins: [react(), siteMeta(edition)] }
 })

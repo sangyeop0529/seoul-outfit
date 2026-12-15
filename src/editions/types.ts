@@ -1,5 +1,6 @@
 import type { SkyPalette } from '../lib/sky'
 import type { UiText } from '../locales/types'
+import type { Place } from '../types'
 
 /** 기온 구간 하나 (위에서부터 검사해서 처음 맞는 구간을 쓴다) */
 export interface Tier {
@@ -12,7 +13,12 @@ export interface Tier {
 
 /** 사이트 버전(한국판·키즈판 등)마다 달라지는 내용. 화면·날씨 코드는 공통이다. */
 export interface Edition {
-  id: 'kr' | 'kids'
+  id: 'kr' | 'kids' | 'jp'
+  /** 날씨 데이터: 'kma' 한국 기상청(서버 함수) 우선, 'jma' Open-Meteo + 일본 기상청 주간예보 */
+  weather: 'kma' | 'jma'
+  timezone: string // 예: 'Asia/Seoul'
+  /** 고를 수 있는 도시 (첫 번째가 기본) */
+  cities: Place[]
   /** 화면 공통 문구 (언어) */
   ui: UiText
   tiers: Tier[]

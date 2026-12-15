@@ -30,6 +30,9 @@ export const ko: UiText = {
   airKoreaName: '에어코리아',
   airKoreaNote: (s) => `${s} 측정소 (실시간 미확정 자료)`,
   forecastNote: '예측값',
+  weeklyLabel: '주간 예보',
+  jmaName: '일본 기상청',
+  processedNote: '(가공하여 작성)',
   weather: {
     clear: '맑음',
     partly: '구름 조금',

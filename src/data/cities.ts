@@ -1,35 +1,15 @@
-/** 날씨를 볼 장소 */
-export interface Place {
-  id: string   // 도시 id 또는 'gps'
-  name: string // 화면에 보여줄 이름
-  lat: number
-  lon: number
-}
+import type { Place } from '../types'
+import { edition } from '../editions'
 
-/** 선택 가능한 도시 목록 (각 시청 부근 좌표) */
-export const CITIES: Place[] = [
-  { id: 'seoul', name: '서울', lat: 37.5665, lon: 126.978 },
-  { id: 'incheon', name: '인천', lat: 37.4563, lon: 126.7052 },
-  { id: 'suwon', name: '수원', lat: 37.2636, lon: 127.0286 },
-  { id: 'chuncheon', name: '춘천', lat: 37.8813, lon: 127.7298 },
-  { id: 'gangneung', name: '강릉', lat: 37.7519, lon: 128.8761 },
-  { id: 'cheongju', name: '청주', lat: 36.6424, lon: 127.489 },
-  { id: 'sejong', name: '세종', lat: 36.48, lon: 127.289 },
-  { id: 'daejeon', name: '대전', lat: 36.3504, lon: 127.3845 },
-  { id: 'jeonju', name: '전주', lat: 35.8242, lon: 127.148 },
-  { id: 'gwangju', name: '광주', lat: 35.1595, lon: 126.8526 },
-  { id: 'daegu', name: '대구', lat: 35.8714, lon: 128.6014 },
-  { id: 'pohang', name: '포항', lat: 36.019, lon: 129.3435 },
-  { id: 'ulsan', name: '울산', lat: 35.5384, lon: 129.3114 },
-  { id: 'changwon', name: '창원', lat: 35.228, lon: 128.6811 },
-  { id: 'busan', name: '부산', lat: 35.1796, lon: 129.0756 },
-  { id: 'jeju', name: '제주', lat: 33.4996, lon: 126.5312 },
-]
+export type { Place }
+
+/** 이 버전에서 고를 수 있는 도시 목록 */
+export const CITIES: Place[] = edition.cities
 
 export const DEFAULT_PLACE = CITIES[0]
 
-/** 좌표에서 가장 가까운 도시 이름 (GPS 위치를 "부산 근처"처럼 보여주려고) */
-export function nearestCityName(lat: number, lon: number): string {
+/** 좌표에서 가장 가까운 도시 (GPS 위치를 "부산 근처"처럼 보여주고, 일본판은 예보 지역 코드도 빌려 쓴다) */
+export function nearestCity(lat: number, lon: number): Place {
   let best = CITIES[0]
   let bestDist = Infinity
   for (const c of CITIES) {
@@ -39,7 +19,7 @@ export function nearestCityName(lat: number, lon: number): string {
       best = c
     }
   }
-  return best.name
+  return best
 }
 
 const STORAGE_KEY = 'outfit:place'

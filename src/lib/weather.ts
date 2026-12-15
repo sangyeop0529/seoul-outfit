@@ -1,9 +1,11 @@
-import type { DayForecast, HourForecast, Weather } from '../types'
+import type { DayForecast, HourForecast, Place, Weather } from '../types'
 import { edition } from '../editions'
 
 /** 아침·오후 시간대 (한국판 8시·19시, 키즈판 9시·16시) */
 const AM = edition.commute.morning.hour
 const PM = edition.commute.evening.hour
+/** 시간대 (한국·일본 모두 UTC+9지만 날짜 경계를 정확히 하려고 버전별로 둔다) */
+const TZ = encodeURIComponent(edition.timezone)
 
 const buildUrl = (lat: number, lon: number) =>
   'https://api.open-meteo.com/v1/forecast' +
@@ -11,7 +13,7 @@ const buildUrl = (lat: number, lon: number) =>
   '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m' +
   '&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code' +
   '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
-  '&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=2' // 저녁 이후엔 내일 출근 시간을 보여주려고 2일치
+  `&wind_speed_unit=ms&timezone=${TZ}&forecast_days=2` // 저녁 이후엔 내일 출근 시간을 보여주려고 2일치
 
 /** Open-Meteo 응답 중 실제로 쓰는 부분만 타입으로 정의 */
 interface OpenMeteoResponse {
@@ -81,6 +83,7 @@ export async function fetchWeather(lat: number, lon: number, signal?: AbortSigna
  * 로컬 개발(npm run dev)에서는 서버 함수가 없어서 자동으로 Open-Meteo가 쓰인다.
  */
 export async function fetchWeatherAuto(lat: number, lon: number, signal?: AbortSignal): Promise<Weather> {
+  if (edition.weather !== 'kma') return fetchWeather(lat, lon, signal) // 일본판: 기상청(한국) 서버 함수는 쓰지 않는다
   // 좌표를 소수 둘째 자리(약 1km)로 맞춰서 같은 동네 요청이 CDN 캐시를 같이 쓰게 한다
   const q = `lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&am=${AM}&pm=${PM}`
   try {
@@ -101,7 +104,7 @@ export async function fetchWeekly(lat: number, lon: number, signal?: AbortSignal
     'https://api.open-meteo.com/v1/forecast' +
     `?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` +
     '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code' +
-    '&timezone=Asia%2FSeoul&forecast_days=7'
+    `&timezone=${TZ}&forecast_days=7`
   const res = await fetch(url, { signal })
   if (!res.ok) throw new Error(edition.ui.errors.weekly(res.status))
   const { daily: d } = (await res.json()) as {
@@ -120,4 +123,38 @@ export async function fetchWeekly(lat: number, lon: number, signal?: AbortSignal
     rainChance: d.precipitation_probability_max[i + 1] ?? 0,
     code: d.weather_code[i + 1],
   }))
+}
+
+/** /api/jma-weekly 응답의 하루 (값이 비어 있는 날은 null) */
+interface JmaDay {
+  date: string
+  code: number
+  rainChance: number | null
+  min: number | null
+  max: number | null
+}
+
+/**
+ * 일본판 주간 예보: Open-Meteo 6일을 바탕으로, 일본 기상청 주간예보에 값이 있는 날은 기상청 값으로 바꾼다.
+ * (기상청 주간예보는 첫날 기온·강수확률이 비어 있어서 두 데이터를 합친다)
+ */
+export async function fetchWeeklyJma(place: Place, signal?: AbortSignal): Promise<{ days: DayForecast[]; jma: boolean }> {
+  const base = await fetchWeekly(place.lat, place.lon, signal)
+  if (!place.jmaOffice) return { days: base, jma: false }
+  try {
+    const res = await fetch(`/api/jma-weekly?office=${place.jmaOffice}`, { signal })
+    if (!res.ok) return { days: base, jma: false }
+    const { days } = (await res.json()) as { days: JmaDay[] }
+    let used = false
+    const merged = base.map((d) => {
+      const j = days.find((x) => x.date === d.date)
+      if (!j || j.min === null || j.max === null) return d
+      used = true
+      return { date: d.date, min: j.min, max: j.max, code: j.code, rainChance: j.rainChance ?? d.rainChance }
+    })
+    return { days: merged, jma: used }
+  } catch (e) {
+    if (signal?.aborted) throw e
+    return { days: base, jma: false }
+  }
 }
