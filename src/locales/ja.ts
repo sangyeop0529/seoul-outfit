@@ -30,7 +30,7 @@ export const ja: UiText = {
   airKoreaName: 'AirKorea',
   airKoreaNote: (s) => `${s}測定所`,
   forecastNote: '予測値',
-  weeklyLabel: '週間予報',
+  weeklyLabel: '降水確率・週間予報',
   jmaName: '気象庁',
   processedNote: '（加工して作成）',
   weather: {

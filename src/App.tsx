@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Condition, DayForecast, HourForecast, Weather } from './types'
-import { fetchWeatherAuto, fetchWeekly, fetchWeeklyJma } from './lib/weather'
+import { fetchWeatherAuto, fetchWeekly } from './lib/weather'
 import { describeWeather, isSnow } from './lib/weatherCode'
 import { getCondition, getTier, recommendOutfit } from './lib/outfit'
 import { skyCss, skyFor, type Sky } from './lib/sky'
@@ -35,22 +35,16 @@ export default function App() {
           .then((a) => id === requestId.current && setAir(a))
           .catch(() => id === requestId.current && setAir(null))
       }
-      fetchWeatherAuto(place.lat, place.lon, signal)
+      fetchWeatherAuto(place.lat, place.lon, signal, place.jmaOffice)
         .then((w) => {
           if (id !== requestId.current) return // 그 사이 지역이 바뀌었으면 무시
           setWeather(w)
           setStatus('done')
           lastLoadedAt.current = Date.now()
           // 주간: 기상청 데이터면 응답에 포함되어 있고, 대체(Open-Meteo)일 때만 따로 받는다
-          if (w.source === 'kma') setWeekly(w.daily ?? [])
-          else if (edition.weather === 'jma')
-            fetchWeeklyJma(place, signal)
-              .then((r) => {
-                if (id !== requestId.current) return
-                setWeekly(r.days)
-                setWeeklyJma(r.jma)
-              })
-              .catch(() => id === requestId.current && setWeekly([]))
+          // 일본판은 Open-Meteo + 일본 기상청을 합친 주간이 응답에 들어 있다
+          setWeeklyJma(w.source === 'jma')
+          if (w.source === 'kma' || edition.weather === 'jma') setWeekly(w.daily ?? [])
           else
             fetchWeekly(place.lat, place.lon, signal)
               .then((days) => id === requestId.current && setWeekly(days))

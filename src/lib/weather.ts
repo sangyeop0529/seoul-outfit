@@ -1,4 +1,4 @@
-import type { DayForecast, HourForecast, Place, Weather } from '../types'
+import type { DayForecast, HourForecast, Weather } from '../types'
 import { edition } from '../editions'
 
 /** 아침·오후 시간대 (한국판 8시·19시, 키즈판 9시·16시) */
@@ -82,8 +82,8 @@ export async function fetchWeather(lat: number, lon: number, signal?: AbortSigna
  * 기상청(서버 함수 /api/weather)을 먼저 시도하고, 실패하면 Open-Meteo로 대체.
  * 로컬 개발(npm run dev)에서는 서버 함수가 없어서 자동으로 Open-Meteo가 쓰인다.
  */
-export async function fetchWeatherAuto(lat: number, lon: number, signal?: AbortSignal): Promise<Weather> {
-  if (edition.weather !== 'kma') return fetchWeather(lat, lon, signal) // 일본판: 기상청(한국) 서버 함수는 쓰지 않는다
+export async function fetchWeatherAuto(lat: number, lon: number, signal?: AbortSignal, jmaOffice?: string): Promise<Weather> {
+  if (edition.weather === 'jma') return fetchWeatherJma(lat, lon, jmaOffice, signal) // 일본판: 한국 기상청 서버 함수는 쓰지 않는다
   // 좌표를 소수 둘째 자리(약 1km)로 맞춰서 같은 동네 요청이 CDN 캐시를 같이 쓰게 한다
   const q = `lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&am=${AM}&pm=${PM}`
   try {
@@ -125,36 +125,70 @@ export async function fetchWeekly(lat: number, lon: number, signal?: AbortSignal
   }))
 }
 
-/** /api/jma-weekly 응답의 하루 (값이 비어 있는 날은 null) */
-interface JmaDay {
-  date: string
-  code: number
-  rainChance: number | null
-  min: number | null
-  max: number | null
+/** /api/jma-weekly 응답 */
+interface JmaResponse {
+  days: { date: string; code: number; rainChance: number | null; min: number | null; max: number | null }[]
+  pops: { time: string; pop: number }[] // 6시간 강수확률 (time = 블록 시작)
+  temps: Record<string, { min?: number; max?: number }> // 단기예보 날짜별 최저·최고
 }
 
+const addHours = (iso: string, h: number) => {
+  const d = new Date(`${iso}:00Z`) // 시간대 계산 없이 더하기만 하려고 UTC로 취급
+  d.setUTCHours(d.getUTCHours() + h)
+  return d.toISOString().slice(0, 16)
+}
+
+/** 그 시각이 들어 있는 6시간 블록의 강수확률 */
+const popAt = (pops: JmaResponse['pops'], time: string) =>
+  pops.find((p) => p.time <= time && time < addHours(p.time, 6))?.pop
+
 /**
- * 일본판 주간 예보: Open-Meteo 6일을 바탕으로, 일본 기상청 주간예보에 값이 있는 날은 기상청 값으로 바꾼다.
- * (기상청 주간예보는 첫날 기온·강수확률이 비어 있어서 두 데이터를 합친다)
+ * 일본판: Open-Meteo(현재 기온·시간별)를 바탕으로 일본 기상청 값을 덮어쓴다.
+ * - 오늘·출퇴근 강수확률: 기상청 6시간 강수확률 (Open-Meteo 값이 일본에서 높게 나오는 경우가 있음)
+ * - 오늘 최저·최고: 기상청 단기예보에 있으면 사용
+ * - 이번 주: Open-Meteo 6일에 기상청 주간예보·단기예보 기온을 덮어씀
+ * 기상청 호출이 실패하면 Open-Meteo 값 그대로.
  */
-export async function fetchWeeklyJma(place: Place, signal?: AbortSignal): Promise<{ days: DayForecast[]; jma: boolean }> {
-  const base = await fetchWeekly(place.lat, place.lon, signal)
-  if (!place.jmaOffice) return { days: base, jma: false }
-  try {
-    const res = await fetch(`/api/jma-weekly?office=${place.jmaOffice}`, { signal })
-    if (!res.ok) return { days: base, jma: false }
-    const { days } = (await res.json()) as { days: JmaDay[] }
-    let used = false
-    const merged = base.map((d) => {
-      const j = days.find((x) => x.date === d.date)
-      if (!j || j.min === null || j.max === null) return d
-      used = true
-      return { date: d.date, min: j.min, max: j.max, code: j.code, rainChance: j.rainChance ?? d.rainChance }
-    })
-    return { days: merged, jma: used }
-  } catch (e) {
-    if (signal?.aborted) throw e
-    return { days: base, jma: false }
+async function fetchWeatherJma(lat: number, lon: number, office: string | undefined, signal?: AbortSignal): Promise<Weather> {
+  const jmaReq: Promise<JmaResponse | null> = office
+    ? fetch(`/api/jma-weekly?office=${office}`, { signal })
+        .then((r) => (r.ok ? (r.json() as Promise<JmaResponse>) : null))
+        .catch(() => null)
+    : Promise.resolve(null)
+  const [w, week, jma] = await Promise.all([
+    fetchWeather(lat, lon, signal),
+    fetchWeekly(lat, lon, signal).catch(() => [] as DayForecast[]),
+    jmaReq,
+  ])
+  if (!jma) return { ...w, daily: week }
+
+  const today = w.updatedAt.slice(0, 10)
+  const now = w.updatedAt.slice(0, 13) + ':00'
+  // 오늘 남은 시간의 최대 강수확률 (지난 블록은 제외)
+  const left = jma.pops.filter((p) => p.time.startsWith(today) && addHours(p.time, 6) > now).map((p) => p.pop)
+  const rainChance = left.length ? Math.max(...left) : w.rainChance
+  const t = jma.temps[today]
+  const commuteFix = (h: Weather['commute']['morning']) => ({ ...h, rainChance: popAt(jma.pops, h.time) ?? h.rainChance })
+
+  const daily = week.map((d) => {
+    const j = jma.days.find((x) => x.date === d.date)
+    const s = jma.temps[d.date]
+    return {
+      date: d.date,
+      code: j?.code ?? d.code,
+      rainChance: j?.rainChance ?? d.rainChance,
+      min: j?.min ?? s?.min ?? d.min,
+      max: j?.max ?? s?.max ?? d.max,
+    }
+  })
+
+  return {
+    ...w,
+    rainChance,
+    todayMin: t?.min ?? w.todayMin,
+    todayMax: t?.max ?? w.todayMax,
+    commute: { morning: commuteFix(w.commute.morning), evening: commuteFix(w.commute.evening) },
+    daily,
+    source: 'jma',
   }
 }
