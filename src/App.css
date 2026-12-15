@@ -74,6 +74,7 @@ button, select { font: inherit; color: inherit; }
 .hero { position: relative; z-index: 2; margin-top: 22px; }
 .date { margin-bottom: 4px; font-size: 14px; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .answer {
+  text-wrap: balance; /* 두 줄이 될 때 마지막 줄에 한 글자만 남지 않게 */
   font-size: clamp(30px, 8.6vw, 38px);
   font-weight: 800;
   line-height: 1.18;
@@ -184,7 +185,7 @@ button, select { font: inherit; color: inherit; }
 .commute-rain { margin-top: 2px; font-size: 13px; color: #3c6db0; }
 
 /* 이번 주: 날마다 그날의 하늘 색 조각 */
-.week { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(46px, 1fr); gap: 4px; overflow-x: auto; padding-bottom: 4px; }
+.week { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(46px, 1fr); gap: 8px; overflow-x: auto; padding-bottom: 4px; }
 .day { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 .day-sky {
   width: 100%;
@@ -197,7 +198,7 @@ button, select { font: inherit; color: inherit; }
 }
 .day-name { font-size: 14px; font-weight: 700; display: flex; flex-direction: column; line-height: 1.2; }
 .day-name small { font-size: 11px; font-weight: 500; color: var(--ink-faint); }
-.day-wear { font-size: 14px; font-weight: 600; }
+.day-wear { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; letter-spacing: -0.02em; }
 .day-temp { font-size: 12px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
 
 .footer { margin-top: 28px; text-align: center; font-size: 12px; color: var(--ink-faint); line-height: 1.6; }
@@ -217,6 +218,17 @@ button, select { font: inherit; color: inherit; }
 .sk-figure { width: min(62vw, 250px); aspect-ratio: 5 / 6; border-radius: 24px; }
 .sk-block { height: 120px; margin-top: 24px; }
 @keyframes shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* 일본어: 한글용 keep-all(단어 중간 줄바꿈 금지)을 쓰면 가나 문장이 한 줄로 넘쳐서 일본어 규칙으로 */
+html:lang(ja) body { word-break: normal; line-break: strict; overflow-wrap: anywhere; }
+/* 지원하는 브라우저(크롬 계열)는 문절 단위로 끊어서 "フライトジャケッ/ト"처럼 단어 중간에서 끊기지 않게 */
+@supports (word-break: auto-phrase) {
+  html:lang(ja) body { word-break: auto-phrase; }
+}
+/* 일본어 한 줄 답은 글자 수가 많아서 조금 작게 (360px 폭에서도 한 줄에) */
+html:lang(ja) .answer { font-size: clamp(26px, 7.4vw, 36px); }
+
+.nowrap { white-space: nowrap; }
 
 /* ===== 미세먼지 (키즈판) ===== */
 .air { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 14px; font-size: 15px; color: var(--ink-soft); }

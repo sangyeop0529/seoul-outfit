@@ -329,7 +329,19 @@ function CommuteCol({ title, hour, today }: { title: string; hour: HourForecast;
       <p className="commute-temp">
         {Math.round(hour.temp)}°<span>{edition.ui.feelsShort(Math.round(hour.feelsLike))}</span>
       </p>
-      <p className="commute-wear">{tier.items.slice(0, 2).join(', ')}</p>
+      <p className="commute-wear">
+        {/* 옷 이름 중간에서 줄이 바뀌지 않게 이름마다 묶고, 구분 기호에서만 줄바꿈 */}
+        {tier.items.slice(0, 2).map((item, i, arr) => {
+          const sep = i < arr.length - 1 ? edition.ui.listSep : ''
+          return (
+            <span key={item}>
+              {/* 구분 기호는 앞 단어에 붙여서 다음 줄 맨 앞에 오지 않게 ("、" 다음, ", " 의 공백에서만 줄바꿈) */}
+              <span className="nowrap">{item + sep.trimEnd()}</span>
+              {sep.endsWith(' ') ? ' ' : ''}
+            </span>
+          )
+        })}
+      </p>
       {hour.rainChance >= 50 && <p className="commute-rain">{edition.ui.umbrellaShort(hour.rainChance)}</p>}
     </div>
   )

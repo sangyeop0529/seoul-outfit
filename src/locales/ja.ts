@@ -21,6 +21,7 @@ export const ja: UiText = {
   weekHeading: '今週',
   weekdays: ['日', '月', '火', '水', '木', '金', '土'],
   dayOfMonth: (d) => `${d}日`,
+  listSep: '、',
   dateLabel: (m, d, wd) => `${m}月${d}日（${wd}）`,
   airLabel: 'PM2.5',
   airValues: (pm10, pm25) => `PM10 ${pm10}、PM2.5 ${pm25}㎍/㎥`,
