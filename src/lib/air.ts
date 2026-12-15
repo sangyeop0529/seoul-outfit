@@ -1,3 +1,5 @@
+import { edition } from '../editions'
+
 /**
  * 미세먼지: 에어코리아 측정소 실측값(서버 함수 /api/air)을 먼저 쓰고,
  * 실패하면 Open-Meteo 대기질 API(CAMS 예측 모델, 약 45km 격자)로 대체한다.
@@ -10,9 +12,10 @@ export interface Air {
   station?: string // 에어코리아 측정소 이름
 }
 
-export type AirGrade = '좋음' | '보통' | '나쁨' | '매우나쁨'
+/** 환경부 4단계 (글자는 언어별 문구 edition.ui.airGrade에서) */
+export type AirGrade = 'good' | 'normal' | 'bad' | 'worst'
 
-const GRADES: AirGrade[] = ['좋음', '보통', '나쁨', '매우나쁨']
+const GRADES: AirGrade[] = ['good', 'normal', 'bad', 'worst']
 
 /** 환경부 예보 등급 기준 (㎍/㎥): PM10 30/80/150, PM2.5 15/35/75 */
 function gradeIndex(value: number, limits: [number, number, number]): number {
@@ -45,9 +48,9 @@ async function fetchAirOpenMeteo(lat: number, lon: number, signal?: AbortSignal)
     'https://air-quality-api.open-meteo.com/v1/air-quality' +
     `?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&current=pm10,pm2_5&timezone=Asia%2FSeoul`
   const res = await fetch(url, { signal })
-  if (!res.ok) throw new Error(`미세먼지 정보를 불러오지 못했어요 (${res.status})`)
+  if (!res.ok) throw new Error(edition.ui.errors.air(res.status))
   const { current } = (await res.json()) as { current: { pm10: number | null; pm2_5: number | null } }
-  if (current.pm10 == null || current.pm2_5 == null) throw new Error('미세먼지 값이 비어 있어요')
+  if (current.pm10 == null || current.pm2_5 == null) throw new Error(edition.ui.errors.airEmpty)
   const pm10 = Math.round(current.pm10)
   const pm25 = Math.round(current.pm2_5)
   return { pm10, pm25, grade: airGrade(pm10, pm25), source: 'open-meteo' }

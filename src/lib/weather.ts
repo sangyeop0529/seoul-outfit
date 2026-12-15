@@ -40,7 +40,7 @@ interface OpenMeteoResponse {
 
 export async function fetchWeather(lat: number, lon: number, signal?: AbortSignal): Promise<Weather> {
   const res = await fetch(buildUrl(lat, lon), { signal })
-  if (!res.ok) throw new Error(`날씨 정보를 불러오지 못했어요 (${res.status})`)
+  if (!res.ok) throw new Error(edition.ui.errors.weather(res.status))
 
   const data: OpenMeteoResponse = await res.json()
   const { current: c, hourly: h, daily: d } = data
@@ -103,7 +103,7 @@ export async function fetchWeekly(lat: number, lon: number, signal?: AbortSignal
     '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code' +
     '&timezone=Asia%2FSeoul&forecast_days=7'
   const res = await fetch(url, { signal })
-  if (!res.ok) throw new Error(`주간 예보를 불러오지 못했어요 (${res.status})`)
+  if (!res.ok) throw new Error(edition.ui.errors.weekly(res.status))
   const { daily: d } = (await res.json()) as {
     daily: {
       time: string[]

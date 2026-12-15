@@ -1,4 +1,5 @@
 import type { SkyPalette } from '../lib/sky'
+import type { UiText } from '../locales/types'
 
 /** 기온 구간 하나 (위에서부터 검사해서 처음 맞는 구간을 쓴다) */
 export interface Tier {
@@ -12,6 +13,8 @@ export interface Tier {
 /** 사이트 버전(한국판·키즈판 등)마다 달라지는 내용. 화면·날씨 코드는 공통이다. */
 export interface Edition {
   id: 'kr' | 'kids'
+  /** 화면 공통 문구 (언어) */
+  ui: UiText
   tiers: Tier[]
   /** 그림 폴더 (public/ 아래). 그림이 없으면 fallbackImageDir에서 같은 이름을 찾는다 */
   imageDir: string

@@ -1,0 +1,52 @@
+import type { AirGrade } from '../lib/air'
+
+/** 날씨 설명 종류 (WMO 코드를 이 키로 바꾼 뒤 언어별 글자로 보여준다) */
+export type WeatherKey =
+  | 'clear' | 'partly' | 'cloudy' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'shower' | 'snowShower' | 'thunder' | 'unknown'
+
+/** 화면에 나오는 공통 문구 (언어마다 하나씩) */
+export interface UiText {
+  lang: string // <html lang>, 예: 'ko'
+  // 위치·오류
+  unknownError: string
+  noGeolocation: string
+  geolocationFailed: string
+  myLocationName: (nearCity: string) => string
+  retryHint: string // 오류 문구 뒤에 붙는 안내
+  // 상단 버튼 (화면 읽기 프로그램용 이름 포함)
+  selectPlace: string
+  myLocation: { label: string; title: string }
+  refresh: { label: string; title: string }
+  loading: string
+  // 하늘 위
+  nowAria: (temp: number) => string
+  nowLine: (sky: string, feels: number) => string
+  todayLine: (min: number, max: number, rain: number) => string
+  // 시트
+  feelsShort: (feels: number) => string
+  umbrellaShort: (chance: number) => string
+  hourLabel: (hour: number, tomorrow: boolean) => string
+  weekHeading: string
+  weekdays: string[] // 일요일부터 7개
+  dayOfMonth: (d: number) => string
+  // 미세먼지
+  airLabel: string
+  airValues: (pm10: number, pm25: number) => string
+  airGrade: Record<AirGrade, string>
+  // 하단 출처
+  updatedAt: (place: string, time: string) => string
+  weatherSource: string
+  kmaName: string
+  airKoreaName: string
+  airKoreaNote: (station: string) => string
+  forecastNote: string
+  // 날씨 설명
+  weather: Record<WeatherKey, string>
+  // 데이터 오류
+  errors: {
+    weather: (status: number) => string
+    weekly: (status: number) => string
+    air: (status: number) => string
+    airEmpty: string
+  }
+}

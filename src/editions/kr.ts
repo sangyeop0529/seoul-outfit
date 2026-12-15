@@ -1,8 +1,10 @@
 import type { Edition } from './types'
+import { ko } from '../locales/ko'
 
 /** 한국판 (성인 커플) */
 export const kr: Edition = {
   id: 'kr',
+  ui: ko,
   // 첫 키워드는 구간 대표 옷(구간끼리 겹치지 않게), 나머지는 커플 그림에 그려진 옷
   tiers: [
     { min: 28, label: '무더워요', headline: '최대한 시원하게 입어요', items: ['민소매', '린넨 셔츠', '원피스', '샌들'], image: 'outfit_01' },

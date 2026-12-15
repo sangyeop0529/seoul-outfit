@@ -1,16 +1,24 @@
-/** WMO 날씨 코드 → 한글 설명 + 이모지 */
-export function describeWeather(code: number): { text: string; icon: string } {
-  if (code === 0) return { text: '맑음', icon: '☀️' }
-  if (code <= 2) return { text: '구름 조금', icon: '🌤️' }
-  if (code === 3) return { text: '흐림', icon: '☁️' }
-  if (code === 45 || code === 48) return { text: '안개', icon: '🌫️' }
-  if (code >= 51 && code <= 57) return { text: '이슬비', icon: '🌦️' }
-  if (code >= 61 && code <= 67) return { text: '비', icon: '🌧️' }
-  if (code >= 71 && code <= 77) return { text: '눈', icon: '🌨️' }
-  if (code >= 80 && code <= 82) return { text: '소나기', icon: '🌦️' }
-  if (code === 85 || code === 86) return { text: '눈 소나기', icon: '🌨️' }
-  if (code >= 95) return { text: '뇌우', icon: '⛈️' }
-  return { text: '알 수 없음', icon: '🌡️' }
+import { edition } from '../editions'
+import type { WeatherKey } from '../locales/types'
+
+/** WMO 날씨 코드 → 설명 종류 */
+export function weatherKey(code: number): WeatherKey {
+  if (code === 0) return 'clear'
+  if (code <= 2) return 'partly'
+  if (code === 3) return 'cloudy'
+  if (code === 45 || code === 48) return 'fog'
+  if (code >= 51 && code <= 57) return 'drizzle'
+  if (code >= 61 && code <= 67) return 'rain'
+  if (code >= 71 && code <= 77) return 'snow'
+  if (code >= 80 && code <= 82) return 'shower'
+  if (code === 85 || code === 86) return 'snowShower'
+  if (code >= 95) return 'thunder'
+  return 'unknown'
+}
+
+/** WMO 날씨 코드 → 이 버전 언어의 설명 */
+export function describeWeather(code: number): { text: string } {
+  return { text: edition.ui.weather[weatherKey(code)] }
 }
 
 /** 눈이 오는 코드인지 */

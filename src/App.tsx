@@ -49,7 +49,7 @@ export default function App() {
         })
         .catch((e: unknown) => {
           if (signal?.aborted || id !== requestId.current) return
-          setError(e instanceof Error ? e.message : '알 수 없는 오류')
+          setError(e instanceof Error ? e.message : edition.ui.unknownError)
           setStatus('error')
         })
     },
@@ -84,7 +84,7 @@ export default function App() {
 
   const useMyLocation = () => {
     if (!navigator.geolocation) {
-      alertLocation('이 브라우저는 위치 기능을 지원하지 않아요.')
+      alertLocation(edition.ui.noGeolocation)
       return
     }
     setLocating(true)
@@ -93,14 +93,14 @@ export default function App() {
         setLocating(false)
         changePlace({
           id: 'gps',
-          name: `내 위치 (${nearestCityName(coords.latitude, coords.longitude)} 근처)`,
+          name: edition.ui.myLocationName(nearestCityName(coords.latitude, coords.longitude)),
           lat: coords.latitude,
           lon: coords.longitude,
         })
       },
       () => {
         setLocating(false)
-        alertLocation('위치를 가져오지 못했어요. 위치 권한을 확인하거나 도시를 직접 골라 주세요.')
+        alertLocation(edition.ui.geolocationFailed)
       },
       { timeout: 10000, maximumAge: 10 * 60 * 1000 },
     )
@@ -126,7 +126,7 @@ export default function App() {
             <span className="place-name">{place.name}</span>
             <ChevronIcon />
             <select
-              aria-label="지역 선택"
+              aria-label={edition.ui.selectPlace}
               value={place.id}
               onChange={(e) => {
                 const city = CITIES.find((c) => c.id === e.target.value)
@@ -142,10 +142,10 @@ export default function App() {
             </select>
           </label>
           <div className="bar-actions">
-            <button className="icon-btn" onClick={useMyLocation} disabled={locating} aria-label="내 위치로 보기" title="내 위치">
+            <button className="icon-btn" onClick={useMyLocation} disabled={locating} aria-label={edition.ui.myLocation.label} title={edition.ui.myLocation.title}>
               <LocateIcon />
             </button>
-            <button className="icon-btn" onClick={() => load()} disabled={status === 'loading'} aria-label="날씨 새로고침" title="새로고침">
+            <button className="icon-btn" onClick={() => load()} disabled={status === 'loading'} aria-label={edition.ui.refresh.label} title={edition.ui.refresh.title}>
               <RefreshIcon spinning={status === 'loading' && !!weather} />
             </button>
           </div>
@@ -157,7 +157,7 @@ export default function App() {
       <section className="sheet">
         {status === 'error' && (
           <p className="notice" role="alert">
-            {error} 잠시 후 새로고침을 눌러 주세요.
+            {error} {edition.ui.retryHint}
           </p>
         )}
         {weather ? <Details weather={weather} weekly={weekly} air={air} placeName={place.name} /> : <DetailsSkeleton />}
@@ -173,14 +173,14 @@ function Hero({ weather: w }: { weather: Weather }) {
   return (
     <div className="hero">
       <h1 className="answer">{outfit.headline}</h1>
-      <p className="temp" aria-label={`지금 ${Math.round(w.temp)}도`}>
+      <p className="temp" aria-label={edition.ui.nowAria(Math.round(w.temp))}>
         {Math.round(w.temp)}°
       </p>
       <p className="now">
-        {sky.text} · 체감 {Math.round(w.feelsLike)}°
+        {edition.ui.nowLine(sky.text, Math.round(w.feelsLike))}
       </p>
       <p className="range">
-        오늘 {Math.round(w.todayMin)}°~{Math.round(w.todayMax)}°, 강수 {w.rainChance}%
+        {edition.ui.todayLine(Math.round(w.todayMin), Math.round(w.todayMax), w.rainChance)}
       </p>
       <figure className="figure">
         <FallbackImg key={outfit.images.join()} className="figure-img" srcs={outfit.images} alt={edition.figureAlt(outfit.label)} />
@@ -216,11 +216,11 @@ function Details({ weather: w, weekly, air, placeName }: { weather: Weather; wee
           </ul>
         )}
         {air && (
-          <p className={`air air-${AIR_CLASS[air.grade]}`}>
+          <p className={`air air-${air.grade}`}>
             <span className="air-dot" aria-hidden />
-            미세먼지 <strong>{air.grade}</strong>
+            {edition.ui.airLabel} <strong>{edition.ui.airGrade[air.grade]}</strong>
             <span className="air-values">
-              미세 {air.pm10}, 초미세 {air.pm25}㎍/㎥
+              {edition.ui.airValues(air.pm10, air.pm25)}
             </span>
           </p>
         )}
@@ -237,7 +237,7 @@ function Details({ weather: w, weekly, air, placeName }: { weather: Weather; wee
 
       {weekly.length > 0 && (
         <section className="block">
-          <h2>이번 주</h2>
+          <h2>{edition.ui.weekHeading}</h2>
           <ul className="week">
             {weekly.map((d) => (
               <WeekDay key={d.date} day={d} />
@@ -247,31 +247,31 @@ function Details({ weather: w, weekly, air, placeName }: { weather: Weather; wee
       )}
 
       <footer className="footer">
-        {placeName}, {time} 기준
+        {edition.ui.updatedAt(placeName, time)}
         <br />
-        날씨 데이터{' '}
+        {edition.ui.weatherSource}{' '}
         {w.source === 'kma' ? (
-          <a href="https://www.weather.go.kr/" target="_blank" rel="noreferrer">기상청</a>
+          <a href="https://www.weather.go.kr/" target="_blank" rel="noreferrer">{edition.ui.kmaName}</a>
         ) : (
           <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
         )}
         {air && (
           <>
             <br />
-            미세먼지{' '}
+            {edition.ui.airLabel}{' '}
             {air.source === 'airkorea' ? (
               <>
                 <a href="https://www.airkorea.or.kr/" target="_blank" rel="noreferrer">
-                  에어코리아
+                  {edition.ui.airKoreaName}
                 </a>{' '}
-                {air.station} 측정소 (실시간 미확정 자료)
+                {edition.ui.airKoreaNote(air.station ?? '')}
               </>
             ) : (
               <>
                 <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noreferrer">
                   Open-Meteo·CAMS
                 </a>{' '}
-                예측값
+                {edition.ui.forecastNote}
               </>
             )}
           </>
@@ -285,17 +285,17 @@ function CommuteCol({ title, hour, today }: { title: string; hour: HourForecast;
   const tier = getTier(hour.temp)
   const isTomorrow = hour.time.slice(0, 10) !== today.slice(0, 10)
   const h = Number(hour.time.slice(11, 13))
-  const timeLabel = `${isTomorrow ? '내일 ' : ''}${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시`
+  const timeLabel = edition.ui.hourLabel(h, isTomorrow)
   return (
     <div className="commute-col">
       <p className="commute-when">
         <strong>{title}</strong> {timeLabel}
       </p>
       <p className="commute-temp">
-        {Math.round(hour.temp)}°<span>체감 {Math.round(hour.feelsLike)}°</span>
+        {Math.round(hour.temp)}°<span>{edition.ui.feelsShort(Math.round(hour.feelsLike))}</span>
       </p>
       <p className="commute-wear">{tier.items.slice(0, 2).join(', ')}</p>
-      {hour.rainChance >= 50 && <p className="commute-rain">우산 챙기기 ({hour.rainChance}%)</p>}
+      {hour.rainChance >= 50 && <p className="commute-rain">{edition.ui.umbrellaShort(hour.rainChance)}</p>}
     </div>
   )
 }
@@ -303,13 +303,10 @@ function CommuteCol({ title, hour, today }: { title: string; hour: HourForecast;
 /** 좁은 칸에 들어가도록 줄인 옷 이름 */
 const SHORT_WEAR = edition.shortWear
 
-/** 미세먼지 등급 → 색 클래스 */
-const AIR_CLASS: Record<Air['grade'], string> = { 좋음: 'good', 보통: 'normal', 나쁨: 'bad', 매우나쁨: 'worst' }
-
 /** 이번 주 하루: 그날의 하늘 색 조각 + 요일 + 대표 옷 + 기온 */
 function WeekDay({ day }: { day: DayForecast }) {
   const [y, m, d] = day.date.split('-').map(Number)
-  const weekday = '일월화수목금토'[new Date(y, m - 1, d).getDay()]
+  const weekday = edition.ui.weekdays[new Date(y, m - 1, d).getDay()]
   const avg = (day.min + day.max) / 2 // 하루 옷차림은 최저·최고의 중간 기온으로 판단
   const tier = getTier(avg)
   const cond = isSnow(day.code) ? 'snow' : day.rainChance >= 50 ? 'rain' : 'clear'
@@ -320,7 +317,7 @@ function WeekDay({ day }: { day: DayForecast }) {
       </span>
       <span className="day-name">
         {weekday}
-        <small>{d}일</small>
+        <small>{edition.ui.dayOfMonth(d)}</small>
       </span>
       <span className="day-wear">{SHORT_WEAR[tier.items[0]] ?? tier.items[0]}</span>
       <span className="day-temp">
@@ -333,7 +330,7 @@ function WeekDay({ day }: { day: DayForecast }) {
 /** 날씨를 받아오는 동안 실제 화면과 같은 자리에 회색 틀 */
 function HeroSkeleton() {
   return (
-    <div className="hero" aria-busy="true" aria-label="날씨를 불러오는 중">
+    <div className="hero" aria-busy="true" aria-label={edition.ui.loading}>
       <div className="sk sk-answer" />
       <div className="sk sk-line" />
       <div className="figure">
@@ -479,35 +476,35 @@ function WeatherGlyph({ code, cond }: { code: number; cond: 'clear' | 'rain' | '
   const cloud = <path d="M7 17h10a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 7 10a3.5 3.5 0 0 0 0 7z" />
   if (cond === 'snow')
     return (
-      <svg {...props} aria-label="눈">
+      <svg {...props} aria-label={edition.ui.weather.snow}>
         <path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" />
         <path d="m10 4.5 2 1.5 2-1.5M10 19.5l2-1.5 2 1.5" />
       </svg>
     )
   if (cond === 'rain')
     return (
-      <svg {...props} aria-label="비">
+      <svg {...props} aria-label={edition.ui.weather.rain}>
         <path d="M7 14h10a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 7 7a3.5 3.5 0 0 0 0 7z" />
         <path d="M9 17.5 8 20M13 17.5 12 20M17 17.5 16 20" />
       </svg>
     )
   if (code === 0)
     return (
-      <svg {...props} aria-label="맑음">
+      <svg {...props} aria-label={edition.ui.weather.clear}>
         <circle cx="12" cy="12" r="4" />
         <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
       </svg>
     )
   if (code <= 2)
     return (
-      <svg {...props} aria-label="구름 조금">
+      <svg {...props} aria-label={edition.ui.weather.partly}>
         <circle cx="9" cy="8" r="3" />
         <path d="M9 2.5v1M3.5 8h1M5.1 4.1l.7.7M12.9 4.1l-.7.7" />
         <path d="M9 19h8a3.5 3.5 0 0 0 .4-7A4.8 4.8 0 0 0 9 13a3 3 0 0 0 0 6z" />
       </svg>
     )
   return (
-    <svg {...props} aria-label="흐림">
+    <svg {...props} aria-label={edition.ui.weather.cloudy}>
       {cloud}
     </svg>
   )

@@ -1,4 +1,5 @@
 import type { Edition } from './types'
+import { ko } from '../locales/ko'
 
 /**
  * 키즈판 (유치원 4~7세, 부모가 보는 화면)
@@ -8,6 +9,7 @@ import type { Edition } from './types'
  */
 export const kids: Edition = {
   id: 'kids',
+  ui: ko,
   tiers: [
     { min: 28, label: '무더워요', headline: '얇고 시원하게 입혀요', items: ['반팔', '반바지', '샌들', '모자'], image: 'kids_01' },
     { min: 23, label: '더워요', headline: '반팔이면 충분해요', items: ['반팔', '7부 바지', '원피스', '운동화'], image: 'kids_02' },

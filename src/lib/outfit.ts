@@ -1,6 +1,7 @@
 import type { Condition, Outfit, Weather } from '../types'
 import { edition } from '../editions'
 import { isRain, isSnow } from './weatherCode'
+import type { AirGrade } from './air'
 
 /** 기온에 맞는 옷차림 구간 (구간표가 실제 기온 기준이라 체감온도가 아닌 기온을 넣는다) */
 export function getTier(temp: number) {
@@ -28,7 +29,7 @@ function imageCandidates(tierIndex: number, condition: Condition): string[] {
 }
 
 /** dustGrade: 미세먼지 등급 (미세먼지를 쓰는 버전에서만) */
-export function recommendOutfit(w: Weather, dustGrade?: string): Outfit {
+export function recommendOutfit(w: Weather, dustGrade?: AirGrade): Outfit {
   const tierIndex = edition.tiers.findIndex((t) => w.temp >= t.min)
   const tier = edition.tiers[tierIndex]
   const t = edition.tips
@@ -47,7 +48,7 @@ export function recommendOutfit(w: Weather, dustGrade?: string): Outfit {
   if (w.windSpeed >= 7) tips.push(t.windy)
   if (t.hot && w.todayMax >= 28) tips.push(t.hot)
   if (t.freezing && w.temp < 5) tips.push(t.freezing)
-  if (t.dust && dustGrade && (dustGrade === '나쁨' || dustGrade === '매우나쁨')) tips.push(t.dust(dustGrade))
+  if (t.dust && (dustGrade === 'bad' || dustGrade === 'worst')) tips.push(t.dust(edition.ui.airGrade[dustGrade]))
 
   const condition = getCondition(w)
   return {
