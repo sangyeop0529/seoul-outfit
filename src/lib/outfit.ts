@@ -3,6 +3,7 @@ import { edition } from '../editions'
 import { isRain, isSnow } from './weatherCode'
 import type { AirGrade } from './air'
 import { getSens, sensBias } from './sensitivity'
+import { activeSeason } from './season'
 
 /** 기온에 맞는 옷차림 구간 (구간표가 실제 기온 기준이라 체감온도가 아닌 기온을 넣는다) */
 export function getTier(temp: number) {
@@ -23,7 +24,13 @@ export function getCondition(w: Weather): Condition {
  */
 function imageCandidates(tierIndex: number, condition: Condition): string[] {
   const base = edition.tiers[tierIndex].image
-  return (condition === 'rain' ? [`${base}_rain`, base] : [base]).map((n) => `/${edition.imageDir}/${n}.webp`)
+  const names = condition === 'rain' ? [`${base}_rain`, base] : [base]
+  // 시즌 기간이면 가장 추운 구간은 시즌 그림을 먼저 시도 (없으면 아래 기본 그림으로 넘어간다)
+  const season = activeSeason(edition.timezone)
+  if (season && tierIndex >= edition.tiers.length - season.tiers) {
+    names.unshift(...(condition === 'rain' ? [`${base}_${season.id}_rain`, `${base}_${season.id}`] : [`${base}_${season.id}`]))
+  }
+  return names.map((n) => `/${edition.imageDir}/${n}.webp`)
 }
 
 /** dustGrade: 미세먼지 등급 (미세먼지를 쓰는 버전에서만) */

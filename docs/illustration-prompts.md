@@ -71,3 +71,44 @@ both wearing gloves and warm boots, cheeks slightly pink. Plain white background
 ## 참고
 - 그림이 없는 구간은 기본 그림이 나오고, 빗방울·눈송이 효과만 그 위에 표시된다.
 - 격자 이미지를 채팅에 올리면 Claude가 잘라서 `public/outfits/`에 넣는다.
+
+---
+
+# 크리스마스 시즌 한정 의상 (12/18~12/26)
+
+가장 추운 2개 구간(코트 `07`, 패딩 `08`)에만 적용. 기간이 지나면 자동으로 기본 그림으로 돌아간다.
+기간·구간 수는 `src/lib/season.ts`에서 바꾼다.
+
+## 만들 파일 (버전당 4장)
+| 한국판·일본판 (`public/outfits/`) | 키즈판 (`public/outfits-kids/`) |
+|---|---|
+| outfit_07_xmas.webp / outfit_07_xmas_rain.webp | kids_07_xmas.webp / kids_07_xmas_rain.webp |
+| outfit_08_xmas.webp / outfit_08_xmas_rain.webp | kids_08_xmas.webp / kids_08_xmas_rain.webp |
+
+## 작업 순서
+1. 기존 그림(예: outfit_08.png)을 **첨부**하고 아래 프롬프트로 맑은 날 2장을 만든다. 마음에 들 때까지 다시 생성.
+2. 확정된 맑은 날 그림을 첨부하고 "비 오는 날" 문장을 붙여 우산 버전 2장을 만든다.
+3. 기존 그림과 같은 크기(가로 400px 안팎)의 WebP로 바꿔 위 폴더에 넣는다. 파일이 없으면 기본 그림이 나온다.
+
+## 맑은 날 (기존 그림을 첨부)
+```
+Use the attached image as the reference. Keep exactly the same characters
+(faces, hair, height difference, proportions), the same art style and the same plain white background.
+Only change their clothes to a cozy Christmas theme: red and white Santa-style outerwear
+with fluffy white trim, Santa hats, and a red-and-green scarf. Keep the same outfit shape
+(coat for the 07 image, puffer jacket for the 08 image). One of them holds a small wrapped gift.
+Keep the full body visible, no text, no snow, no extra background objects.
+```
+
+## 비 오는 날 (확정된 크리스마스 그림 + 기존 비 그림을 첨부)
+```
+Use the first attached image for the Christmas outfits and the second attached image for the rain pose.
+Keep the same characters and art style. They share one transparent umbrella and wear rain boots,
+with a few small light-blue raindrops around them, wearing the Christmas outfits from the first image.
+Plain white background, no text.
+```
+
+## 체크리스트
+- [ ] 기본 그림과 같은 사람으로 보이는지, 발끝까지 잘리지 않았는지
+- [ ] 배경이 흰색 단색인지, 글자·워터마크가 없는지
+- [ ] 모자·장식이 너무 커서 얼굴이 가려지지 않는지
