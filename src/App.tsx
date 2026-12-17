@@ -383,7 +383,7 @@ function HourRow({ label, hours, value, onChange }: { label: string; hours: read
   return (
     <div className="hour-row" role="radiogroup" aria-label={label}>
       <span className="hour-label">{label}</span>
-      <div className="hour-chips">
+      <div className="hour-chips" style={{ '--cols': hours.length <= 7 ? hours.length : 5 } as CSSProperties}>
         {hours.map((h) => (
           <button
             key={h}
@@ -421,19 +421,27 @@ function PushSection({ place }: { place: Place }) {
   if (status === 'unavailable') return null
   const note = status === 'ios-install' ? t.iosInstall : status === 'unsupported' ? t.unsupported : status === 'denied' ? t.denied : ''
   const canToggle = status === 'on' || status === 'off'
+  const on = status === 'on'
   return (
-    <>
-      <strong className="sheet-sub">{t.title}</strong>
-      <p>{t.desc}</p>
-      {canToggle && (
-        <button type="button" className={status === 'on' ? 'push-toggle on' : 'push-toggle'} disabled={busy} onClick={() => (status === 'on' ? disablePush() : enablePush(place))}>
-          {status === 'on' ? t.on : t.off}
-        </button>
-      )}
-      {status === 'on' && (
+    <section className="set-card">
+      <div className="set-card-head">
+        <h3>{t.title}</h3>
+        {canToggle && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={on}
+            aria-label={on ? t.on : t.off}
+            className={on ? 'push-switch on' : 'push-switch'}
+            disabled={busy}
+            onClick={() => (on ? disablePush() : enablePush(place))}
+          />
+        )}
+      </div>
+      {on && (
         <div className="hour-row push-lead" role="radiogroup" aria-label={t.leadLabel}>
           <span className="hour-label">{t.leadLabel}</span>
-          <div className="hour-chips">
+          <div className="hour-chips" style={{ '--cols': LEADS.length } as CSSProperties}>
             {LEADS.map((m) => (
               <button key={m} type="button" role="radio" aria-checked={m === lead} className={m === lead ? 'sens-chip hour-chip on' : 'sens-chip hour-chip'} onClick={() => setLead(m)}>
                 {t.lead(m)}
@@ -442,7 +450,26 @@ function PushSection({ place }: { place: Place }) {
           </div>
         </div>
       )}
-      {(note || error) && <p className="push-note" role="status">{note || error}</p>}
+      <p className="set-hint">{t.desc}</p>
+      {(note || error) && <p className="set-hint push-note" role="status">{note || error}</p>}
+    </section>
+  )
+}
+
+/** 설정창용 체감 고르기: 5칸 눈금 + 고른 문구 한 줄 */
+function SensScale() {
+  const level = useSensLevel()
+  const levels = edition.ui.sens.levels
+  return (
+    <>
+      <div className="sens-scale" role="radiogroup" aria-label={edition.ui.sens.question}>
+        <span aria-hidden="true">🥶</span>
+        {levels.map((label, i) => (
+          <button key={label} type="button" role="radio" aria-checked={i === level} aria-label={label} className={i === level ? 'on' : ''} onClick={() => setSensLevel(i)} />
+        ))}
+        <span aria-hidden="true">🥵</span>
+      </div>
+      <div className="sens-current">{levels[level]}</div>
     </>
   )
 }
@@ -464,12 +491,16 @@ function SettingsSheet({ place, onClose }: { place: Place; onClose: () => void }
             {edition.ui.settings.close}
           </button>
         </div>
-        <strong className="sheet-sub">{edition.ui.commuteSet.title(edition.commute.morning.title, edition.commute.evening.title)}</strong>
-        <CommuteChoices />
-        <p>{edition.ui.commuteSet.hint}</p>
-        <strong className="sheet-sub">{edition.ui.sens.title}</strong>
-        <SensChoices />
-        <p>{edition.ui.sens.hint}</p>
+        <section className="set-card">
+          <h3>{edition.ui.commuteSet.title(edition.commute.morning.title, edition.commute.evening.title)}</h3>
+          <CommuteChoices />
+          <p className="set-hint">{edition.ui.commuteSet.hint}</p>
+        </section>
+        <section className="set-card">
+          <h3>{edition.ui.sens.title}</h3>
+          <SensScale />
+          <p className="set-hint">{edition.ui.sens.hint}</p>
+        </section>
         <PushSection place={place} />
       </div>
     </>
