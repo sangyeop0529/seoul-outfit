@@ -20,7 +20,7 @@ export const kids: Edition = {
     { min: 20, label: '따뜻해요', headline: '얇은 긴팔을 입혀요', items: ['긴팔 티', '얇은 가디건', '면바지', '운동화'], image: 'kids_03' },
     { min: 19, label: '선선해요', headline: '맨투맨에 겉옷을 챙겨요', items: ['맨투맨', '바람막이', '긴바지', '운동화'], image: 'kids_04' },
     { min: 14, label: '조금 쌀쌀해요', headline: '가벼운 점퍼를 입혀요', items: ['경량 점퍼', '후리스', '맨투맨', '레깅스'], image: 'kids_05' },
-    { min: 11, label: '쌀쌀해요', headline: '도톰한 점퍼를 입혀요', items: ['도톰한 점퍼', '니트', '내복', '운동화'], image: 'kids_06' },
+    { min: 11, label: '쌀쌀해요', headline: '도톰한 니트를 입혀요', items: ['니트', '도톰한 바지', '내복', '운동화'], image: 'kids_06' },
     { min: 7, label: '추워요', headline: '내복에 패딩을 입혀요', items: ['숏패딩', '내복', '니트', '넥워머'], image: 'kids_07' },
     { min: -Infinity, label: '많이 추워요', headline: '롱패딩에 장갑까지 챙겨요', items: ['롱패딩', '털모자', '장갑', '넥워머'], image: 'kids_08' },
   ],
@@ -33,7 +33,7 @@ export const kids: Edition = {
     morning: { title: '등원', hour: 9 },
     evening: { title: '하원', hour: 16 },
   },
-  shortWear: { '도톰한 점퍼': '점퍼', '경량 점퍼': '경량', '긴팔 티': '긴팔' },
+  shortWear: { '경량 점퍼': '경량', '긴팔 티': '긴팔' },
   // 360px 폭에서도 한 줄에 들어가게 짧게
   tips: {
     feelsColder: (f) => `🥶 체감 ${f}°, 한 겹 더 입혀 주세요.`,
