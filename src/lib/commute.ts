@@ -10,9 +10,8 @@ export interface Commute {
   pm: number
 }
 
-/** 고를 수 있는 시각 (시 단위, 예보가 1시간 단위라서) */
-export const AM_HOURS = [5, 6, 7, 8, 9, 10, 11] as const
-export const PM_HOURS = [13, 14, 15, 16, 17, 18, 19, 20, 21, 22] as const
+/** 고를 수 있는 시각: 0~23시 전체 (야간 근무도 고를 수 있게. 예보가 1시간 단위라 시 단위) */
+export const HOURS: readonly number[] = Array.from({ length: 24 }, (_, i) => i)
 
 const AM_KEY = 'outfit.commute.am'
 const PM_KEY = 'outfit.commute.pm'
@@ -42,7 +41,7 @@ function load(key: string, allowed: readonly number[], fallback: number): number
   return allowed.includes(n) ? n : fallback
 }
 
-let current: Commute = { am: load(AM_KEY, AM_HOURS, DEFAULT.am), pm: load(PM_KEY, PM_HOURS, DEFAULT.pm) }
+let current: Commute = { am: load(AM_KEY, HOURS, DEFAULT.am), pm: load(PM_KEY, HOURS, DEFAULT.pm) }
 const listeners = new Set<() => void>()
 const subscribe = (l: () => void) => {
   listeners.add(l)
@@ -52,8 +51,8 @@ const subscribe = (l: () => void) => {
 export const getCommute = () => current
 
 export function setCommute(next: Commute) {
-  const am = AM_HOURS.includes(next.am as (typeof AM_HOURS)[number]) ? next.am : current.am
-  const pm = PM_HOURS.includes(next.pm as (typeof PM_HOURS)[number]) ? next.pm : current.pm
+  const am = HOURS.includes(next.am) ? next.am : current.am
+  const pm = HOURS.includes(next.pm) ? next.pm : current.pm
   if (am === current.am && pm === current.pm) return
   current = { am, pm } // 새 객체로 바꿔야 구독한 화면이 다시 그려진다
   write(AM_KEY, String(am))

@@ -10,7 +10,7 @@ import { edition } from './editions'
 import { currentRainLevel, type RainLevel } from './lib/rain'
 import { setSensLevel, skipSensPrompt, SENS_DEFAULT, useSensAsked, useSensLevel } from './lib/sensitivity'
 import { disablePush, enablePush, LEADS, setLead, syncPush, usePush } from './lib/push'
-import { AM_HOURS, PM_HOURS, setCommute, useCommute, type Commute } from './lib/commute'
+import { HOURS, setCommute, useCommute, type Commute } from './lib/commute'
 
 const FEEDBACK_URL = (import.meta.env.VITE_FEEDBACK_URL ?? '').trim()
 const feedbackUrl = FEEDBACK_URL.startsWith('https://') ? FEEDBACK_URL : ''
@@ -378,26 +378,19 @@ function SensChoices({ value, onChange }: { value?: number; onChange?: (i: numbe
   )
 }
 
-/** 한 줄 시각 고르기: 라벨 + 시간 칩 */
-function HourRow({ label, hours, value, onChange }: { label: string; hours: readonly number[]; value: number; onChange: (h: number) => void }) {
+/** 한 줄 시각 고르기: 라벨 + 시간 드롭다운 (0~23시, 야간 근무도 고를 수 있다) */
+function HourRow({ label, value, onChange }: { label: string; value: number; onChange: (h: number) => void }) {
   return (
-    <div className="hour-row" role="radiogroup" aria-label={label}>
+    <label className="hour-row">
       <span className="hour-label">{label}</span>
-      <div className="hour-chips" style={{ '--cols': hours.length <= 7 ? hours.length : 5 } as CSSProperties}>
-        {hours.map((h) => (
-          <button
-            key={h}
-            type="button"
-            role="radio"
-            aria-checked={h === value}
-            className={h === value ? 'sens-chip hour-chip on' : 'sens-chip hour-chip'}
-            onClick={() => onChange(h)}
-          >
-            {edition.ui.commuteSet.hour(h)}
-          </button>
+      <select className="hour-select" value={value} onChange={(e) => onChange(Number(e.target.value))}>
+        {HOURS.map((h) => (
+          <option key={h} value={h}>
+            {edition.ui.hourLabel(h, false)}
+          </option>
         ))}
-      </div>
-    </div>
+      </select>
+    </label>
   )
 }
 
@@ -408,8 +401,8 @@ function CommuteChoices({ value, onChange }: { value?: Commute; onChange?: (c: C
   const change = (next: Commute) => (onChange ? onChange(next) : setCommute(next))
   return (
     <div className="hour-rows">
-      <HourRow label={edition.commute.morning.title} hours={AM_HOURS} value={c.am} onChange={(am) => change({ ...c, am })} />
-      <HourRow label={edition.commute.evening.title} hours={PM_HOURS} value={c.pm} onChange={(pm) => change({ ...c, pm })} />
+      <HourRow label={edition.commute.morning.title} value={c.am} onChange={(am) => change({ ...c, am })} />
+      <HourRow label={edition.commute.evening.title} value={c.pm} onChange={(pm) => change({ ...c, pm })} />
     </div>
   )
 }

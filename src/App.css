@@ -345,3 +345,5 @@ html:lang(ja) .sens-sheet p { word-break: normal; line-break: strict; }
 .push-lead { margin-top: 10px; grid-template-columns: 58px 1fr; }
 .push-lead .hour-label { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .push-switch, .push-switch::after { transition: none; } }
+
+.hour-select { font: inherit; font-size: 15px; width: 100%; padding: 9px 12px; border: 1px solid #d8dce4; border-radius: 10px; background: #fff; color: var(--ink); appearance: auto; }
