@@ -18,16 +18,12 @@ export function getCondition(w: Weather): Condition {
 }
 
 /**
- * 상태별 그림 경로 후보 (앞에서부터 시도): 비 오는 날만 우산 그림(…_rain.png), 없으면 기본 그림.
+ * 상태별 그림 경로 후보 (앞에서부터 시도): 비 오는 날만 우산 그림(…_rain.webp), 없으면 기본 그림.
  * 눈 오는 날은 기본 그림과 차이가 거의 없어서 기본 그림 + 눈송이 효과로 표현한다.
- * 이 버전의 그림이 아직 없으면 대체 그림(fallbackImages)을 쓴다.
  */
 function imageCandidates(tierIndex: number, condition: Condition): string[] {
-  const names = (dir: string, base: string) =>
-    (condition === 'rain' ? [`${base}_rain`, base] : [base]).map((n) => `/${dir}/${n}.png`)
-  const own = names(edition.imageDir, edition.tiers[tierIndex].image)
-  const fb = edition.fallbackImages
-  return fb ? [...own, ...names(fb.dir, fb.names[tierIndex])] : own
+  const base = edition.tiers[tierIndex].image
+  return (condition === 'rain' ? [`${base}_rain`, base] : [base]).map((n) => `/${edition.imageDir}/${n}.webp`)
 }
 
 /** dustGrade: 미세먼지 등급 (미세먼지를 쓰는 버전에서만) */

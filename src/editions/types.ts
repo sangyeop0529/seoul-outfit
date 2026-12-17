@@ -22,9 +22,8 @@ export interface Edition {
   /** 화면 공통 문구 (언어) */
   ui: UiText
   tiers: Tier[]
-  /** 그림 폴더 (public/ 아래). 그림이 없으면 fallbackImageDir에서 같은 이름을 찾는다 */
+  /** 그림 폴더 (public/ 아래, 단계별 .webp와 비 오는 날 _rain.webp) */
   imageDir: string
-  fallbackImages?: { dir: string; names: string[] } // tiers와 같은 순서
   figureAlt: (label: string) => string
   /** 아침·오후 시간대 (예: 출근 8시·퇴근 19시, 등원 9시·하원 16시) */
   commute: {

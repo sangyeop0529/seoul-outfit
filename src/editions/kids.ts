@@ -25,8 +25,6 @@ export const kids: Edition = {
     { min: -Infinity, label: '많이 추워요', headline: '롱패딩에 장갑까지 챙겨요', items: ['롱패딩', '털모자', '장갑', '넥워머'], image: 'kids_08' },
   ],
   imageDir: 'outfits-kids',
-  // 아이 그림이 들어오기 전까지는 같은 단계의 어른 그림을 대신 보여준다
-  fallbackImages: { dir: 'outfits', names: ['outfit_01', 'outfit_02', 'outfit_03', 'outfit_04', 'outfit_05', 'outfit_06', 'outfit_07', 'outfit_08'] },
   figureAlt: (label) => `${label} 날의 옷차림을 한 아이들 그림`,
   commute: {
     heading: '등원·하원 길',
