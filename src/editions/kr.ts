@@ -22,7 +22,6 @@ export const kr: Edition = {
   ],
   imageDir: 'outfits',
   figureAlt: (label) => `${label} 날의 옷차림을 한 커플 그림`,
-  landmarks: { dir: 'landmarks', ids: ['seoul', 'busan', 'jeju', 'daegu', 'incheon', 'daejeon'], kind: 'backdrop' },
   commute: {
     heading: '출퇴근 길',
     morning: { title: '출근', hour: 8 },
