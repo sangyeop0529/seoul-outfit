@@ -185,7 +185,8 @@ async function fetchWeatherJma(lat: number, lon: number, office: string | undefi
   return {
     ...w,
     rainChance,
-    todayMin: t?.min ?? w.todayMin,
+    // 기상청 단기예보는 낮 이후 오늘 최저·최고에 같은 값을 주므로, 최저가 최고 이상이면 Open-Meteo 최저를 쓴다
+    todayMin: t?.min != null && t?.max != null && t.min < t.max ? t.min : w.todayMin,
     todayMax: t?.max ?? w.todayMax,
     commute: { morning: commuteFix(w.commute.morning), evening: commuteFix(w.commute.evening) },
     daily,
