@@ -55,6 +55,12 @@ export const ja: UiText = {
     sheetDesc: '選ぶと服装のおすすめをあなたに合わせます。あとで下の設定から変えられます。',
     skip: 'あとで',
   },
+  commuteSet: {
+    title: (m, e) => `${m}・${e}の時間`,
+    hint: '選んだ時間の予報をカードに表示します。設定はこの端末にだけ保存されます。',
+    hour: (h) => `${h}時`,
+    done: '完了',
+  },
   weather: {
     clear: '晴れ',
     partly: '晴れ時々くもり',

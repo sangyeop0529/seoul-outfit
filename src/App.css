@@ -305,4 +305,12 @@ html:lang(ja) .answer { font-size: clamp(26px, 7.4vw, 36px); }
 .sens-sheet strong { font-size: 17px; }
 .sens-sheet p { margin: 6px 0 10px; font-size: 13px; opacity: 0.7; word-break: keep-all; text-wrap: balance; }
 html:lang(ja) .sens-sheet p { word-break: normal; line-break: strict; }
+.hour-rows { margin: 8px 0 4px; display: grid; gap: 8px; }
+.hour-row { display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 6px; text-align: left; }
+.hour-label { font-size: 13px; font-weight: 700; }
+.hour-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.sens-chip.hour-chip { padding: 6px 10px; font-size: 13px; min-width: 44px; }
+.sens-sheet { max-height: 88vh; overflow-y: auto; }
+.sens-sheet .sheet-sub { display: block; margin-top: 14px; font-size: 15px; }
+.sheet-done { font: inherit; font-size: 15px; font-weight: 700; width: 100%; margin-top: 6px; padding: 12px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; cursor: pointer; }
 .sens-skip { font: inherit; font-size: 13px; margin-top: 10px; padding: 8px 14px; border: 0; background: none; color: inherit; opacity: 0.6; cursor: pointer; text-decoration: underline; }

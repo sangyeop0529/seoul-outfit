@@ -63,6 +63,13 @@ export interface UiText {
     sheetDesc: string // 첫 방문 안내 설명
     skip: string
   }
+  // 출퇴근(등하원) 시간 설정
+  commuteSet: {
+    title: (morning: string, evening: string) => string // 예: 출근·퇴근 시간
+    hint: string
+    hour: (h: number) => string // 예: 8시
+    done: string
+  }
   // 날씨 설명
   weather: Record<WeatherKey, string>
   // 데이터 오류

@@ -1,9 +1,7 @@
 import type { DayForecast, HourForecast, RainHour, Weather } from '../types'
 import { edition } from '../editions'
+import { getCommute } from './commute'
 
-/** 아침·오후 시간대 (한국판 8시·19시, 키즈판 9시·16시) */
-const AM = edition.commute.morning.hour
-const PM = edition.commute.evening.hour
 /** 시간대 (한국·일본 모두 UTC+9지만 날짜 경계를 정확히 하려고 버전별로 둔다) */
 const TZ = encodeURIComponent(edition.timezone)
 
@@ -42,6 +40,7 @@ interface OpenMeteoResponse {
 }
 
 export async function fetchWeather(lat: number, lon: number, signal?: AbortSignal): Promise<Weather> {
+  const { am: AM, pm: PM } = getCommute() // 내가 고른 아침·오후 시각
   const res = await fetch(buildUrl(lat, lon), { signal })
   if (!res.ok) throw new Error(edition.ui.errors.weather(res.status))
 
@@ -96,7 +95,8 @@ export async function fetchWeather(lat: number, lon: number, signal?: AbortSigna
 export async function fetchWeatherAuto(lat: number, lon: number, signal?: AbortSignal, jmaOffice?: string): Promise<Weather> {
   if (edition.weather === 'jma') return fetchWeatherJma(lat, lon, jmaOffice, signal) // 일본판: 한국 기상청 서버 함수는 쓰지 않는다
   // 좌표를 소수 둘째 자리(약 1km)로 맞춰서 같은 동네 요청이 CDN 캐시를 같이 쓰게 한다
-  const q = `lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&am=${AM}&pm=${PM}`
+  const { am, pm } = getCommute()
+  const q = `lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&am=${am}&pm=${pm}`
   try {
     const res = await fetch(`/api/weather?${q}`, { signal })
     if (res.ok) {

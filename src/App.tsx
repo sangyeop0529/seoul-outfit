@@ -8,7 +8,8 @@ import { CITIES, loadSavedPlace, nearestCity, savePlace, type Place } from './da
 import { fetchAir, type Air } from './lib/air'
 import { edition } from './editions'
 import { currentRainLevel, type RainLevel } from './lib/rain'
-import { setSensLevel, skipSensPrompt, useSensAsked, useSensLevel } from './lib/sensitivity'
+import { setSensLevel, skipSensPrompt, SENS_DEFAULT, useSensAsked, useSensLevel } from './lib/sensitivity'
+import { AM_HOURS, PM_HOURS, setCommute, useCommute, type Commute } from './lib/commute'
 
 const FEEDBACK_URL = (import.meta.env.VITE_FEEDBACK_URL ?? '').trim()
 const feedbackUrl = FEEDBACK_URL.startsWith('https://') ? FEEDBACK_URL : ''
@@ -21,6 +22,7 @@ const STALE_MS = 10 * 60 * 1000 // 10분
 export default function App() {
   useSensLevel() // 체감 설정이 바뀌면 화면 전체가 다시 그려지게 구독
   const sensAsked = useSensAsked()
+  const commute = useCommute() // 출퇴근 시간이 바뀌면 날씨를 그 시각 기준으로 다시 받는다
   const [place, setPlace] = useState<Place>(loadSavedPlace)
   const [weather, setWeather] = useState<Weather | null>(null)
   const [weekly, setWeekly] = useState<DayForecast[]>([])
@@ -63,7 +65,8 @@ export default function App() {
           setStatus('error')
         })
     },
-    [place],
+    // commute는 함수 안에서 직접 쓰지 않지만(weather.ts가 읽음), 바뀔 때 다시 받으려고 의존성에 둔다
+    [place, commute],
   )
 
   // 처음 열 때, 그리고 지역이 바뀔 때마다 날씨 받기
@@ -326,6 +329,11 @@ function Details({
             </a>
           )}
           <details>
+            <summary>{edition.ui.commuteSet.title(edition.commute.morning.title, edition.commute.evening.title)}</summary>
+            <CommuteChoices />
+            <p>{edition.ui.commuteSet.hint}</p>
+          </details>
+          <details>
             <summary>{edition.ui.sens.title}</summary>
             <SensChoices />
             <p>{edition.ui.sens.hint}</p>
@@ -347,9 +355,10 @@ function Details({
   )
 }
 
-/** 추위·더위 5단계 고르기 (하단 설정과 첫 방문 안내가 같이 쓴다) */
-function SensChoices() {
-  const level = useSensLevel()
+/** 추위·더위 5단계 고르기 (하단 설정은 바로 저장, 첫 방문 안내는 value/onChange로 임시 선택) */
+function SensChoices({ value, onChange }: { value?: number; onChange?: (i: number) => void }) {
+  const saved = useSensLevel()
+  const level = value ?? saved
   return (
     <div className="sens-choices" role="radiogroup" aria-label={edition.ui.sens.question}>
       {edition.ui.sens.levels.map((label, i) => (
@@ -359,7 +368,7 @@ function SensChoices() {
           role="radio"
           aria-checked={i === level}
           className={i === level ? 'sens-chip on' : 'sens-chip'}
-          onClick={() => setSensLevel(i)}
+          onClick={() => (onChange ? onChange(i) : setSensLevel(i))}
         >
           {label}
         </button>
@@ -368,13 +377,61 @@ function SensChoices() {
   )
 }
 
-/** 처음 방문했을 때 한 번만 보이는 하단 안내 */
-function SensSheet() {
+/** 한 줄 시각 고르기: 라벨 + 시간 칩 */
+function HourRow({ label, hours, value, onChange }: { label: string; hours: readonly number[]; value: number; onChange: (h: number) => void }) {
   return (
-    <div className="sens-sheet" role="dialog" aria-label={edition.ui.sens.question}>
-      <strong>{edition.ui.sens.question}</strong>
+    <div className="hour-row" role="radiogroup" aria-label={label}>
+      <span className="hour-label">{label}</span>
+      <div className="hour-chips">
+        {hours.map((h) => (
+          <button
+            key={h}
+            type="button"
+            role="radio"
+            aria-checked={h === value}
+            className={h === value ? 'sens-chip hour-chip on' : 'sens-chip hour-chip'}
+            onClick={() => onChange(h)}
+          >
+            {edition.ui.commuteSet.hour(h)}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** 출근·퇴근(등원·하원) 시각 고르기. 하단 설정에서는 누르는 즉시 저장 */
+function CommuteChoices({ value, onChange }: { value?: Commute; onChange?: (c: Commute) => void }) {
+  const saved = useCommute()
+  const c = value ?? saved
+  const change = (next: Commute) => (onChange ? onChange(next) : setCommute(next))
+  return (
+    <div className="hour-rows">
+      <HourRow label={edition.commute.morning.title} hours={AM_HOURS} value={c.am} onChange={(am) => change({ ...c, am })} />
+      <HourRow label={edition.commute.evening.title} hours={PM_HOURS} value={c.pm} onChange={(pm) => change({ ...c, pm })} />
+    </div>
+  )
+}
+
+/** 처음 방문했을 때 한 번만 보이는 하단 안내: 출퇴근 시간 + 체감 설정 */
+function SensSheet() {
+  const saved = useCommute()
+  const [draft, setDraft] = useState<Commute>(saved)
+  const [sens, setSens] = useState(SENS_DEFAULT)
+  const finish = () => {
+    setCommute(draft)
+    setSensLevel(sens) // 첫 방문 안내는 이걸로 닫힌다
+  }
+  return (
+    <div className="sens-sheet" role="dialog" aria-label={edition.ui.commuteSet.title(edition.commute.morning.title, edition.commute.evening.title)}>
+      <strong>{edition.ui.commuteSet.title(edition.commute.morning.title, edition.commute.evening.title)}</strong>
+      <CommuteChoices value={draft} onChange={setDraft} />
+      <strong className="sheet-sub">{edition.ui.sens.question}</strong>
+      <SensChoices value={sens} onChange={setSens} />
       <p>{edition.ui.sens.sheetDesc}</p>
-      <SensChoices />
+      <button type="button" className="sheet-done" onClick={finish}>
+        {edition.ui.commuteSet.done}
+      </button>
       <button type="button" className="sens-skip" onClick={skipSensPrompt}>
         {edition.ui.sens.skip}
       </button>

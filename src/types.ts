@@ -11,8 +11,8 @@ export interface Weather {
   rainChance: number    // 오늘 최대 강수확률 (%)
   updatedAt: string     // 관측 시각 (ISO)
   commute: {
-    morning: HourForecast // 다가오는 아침 8시
-    evening: HourForecast // 다가오는 저녁 7시
+    morning: HourForecast // 다가오는 아침 시각 (기본 8시, 설정 가능)
+    evening: HourForecast // 다가오는 저녁 시각 (기본 19시, 설정 가능)
   }
   source: 'kma' | 'open-meteo' | 'jma' // 데이터 출처 (화면 하단 표시용). jma = Open-Meteo에 일본 기상청 강수확률·기온을 덮어쓴 것
   hours?: RainHour[]    // 지금부터 최대 24시간의 시간별 강수 (비 시작·세기 안내용)
