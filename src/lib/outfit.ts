@@ -3,6 +3,7 @@ import { edition } from '../editions'
 import { isRain, isSnow } from './weatherCode'
 import type { AirGrade } from './air'
 import { getSensBias, getSensLevel, SENS_DEFAULT } from './sensitivity'
+import { rainOutlookText } from './rain'
 
 /** 기온에 맞는 옷차림 구간 (구간표가 실제 기온 기준이라 체감온도가 아닌 기온을 넣는다) */
 export function getTier(temp: number) {
@@ -41,6 +42,8 @@ export function recommendOutfit(w: Weather, dustGrade?: AirGrade): Outfit {
   // 바람·습도 때문에 체감이 3°C 이상 낮으면 한 겹 더 권하기
   if (w.temp - w.feelsLike >= 3) tips.push(t.feelsColder(Math.round(w.feelsLike)))
 
+  const outlook = rainOutlookText(w) // 비·눈이 언제 시작하고 얼마나 오는지
+  if (outlook) tips.push(outlook)
   if (isSnow(w.code)) tips.push(t.snow)
   else if (w.precipitation > 0 || w.rainChance >= 50) tips.push(t.rain(w.rainChance))
   else if (w.rainChance >= 30) tips.push(t.maybeRain(w.rainChance))

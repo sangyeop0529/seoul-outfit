@@ -1,4 +1,4 @@
-import type { DayForecast, HourForecast, Weather } from '../types'
+import type { DayForecast, HourForecast, RainHour, Weather } from '../types'
 import { edition } from '../editions'
 
 /** 아침·오후 시간대 (한국판 8시·19시, 키즈판 9시·16시) */
@@ -11,7 +11,7 @@ const buildUrl = (lat: number, lon: number) =>
   'https://api.open-meteo.com/v1/forecast' +
   `?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` +
   '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m' +
-  '&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code' +
+  '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code' +
   '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
   `&wind_speed_unit=ms&timezone=${TZ}&forecast_days=2` // 저녁 이후엔 내일 출근 시간을 보여주려고 2일치
 
@@ -31,6 +31,7 @@ interface OpenMeteoResponse {
     temperature_2m: number[]
     apparent_temperature: number[]
     precipitation_probability: (number | null)[]
+    precipitation?: (number | null)[]
     weather_code: number[]
   }
   daily: {
@@ -62,6 +63,15 @@ export async function fetchWeather(lat: number, lon: number, signal?: AbortSigna
     }
   }
 
+  // 지금부터 24시간의 시간별 강수 (비 시작 시각·세기 안내용)
+  const start = Math.max(0, h.time.findIndex((t) => t >= nowHour))
+  const hours: RainHour[] = h.time.slice(start, start + 24).map((time, k) => ({
+    time,
+    mm: h.precipitation?.[start + k] ?? 0,
+    code: h.weather_code[start + k],
+    rainChance: h.precipitation_probability[start + k] ?? 0,
+  }))
+
   return {
     temp: c.temperature_2m,
     feelsLike: c.apparent_temperature,
@@ -74,6 +84,7 @@ export async function fetchWeather(lat: number, lon: number, signal?: AbortSigna
     rainChance: d.precipitation_probability_max[0] ?? 0,
     updatedAt: c.time,
     commute: { morning: nextAt(AM), evening: nextAt(PM) },
+    hours,
     source: 'open-meteo',
   }
 }

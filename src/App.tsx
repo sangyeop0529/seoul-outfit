@@ -7,6 +7,7 @@ import { skyCss, skyFor, type Sky } from './lib/sky'
 import { CITIES, loadSavedPlace, nearestCity, savePlace, type Place } from './data/cities'
 import { fetchAir, type Air } from './lib/air'
 import { edition } from './editions'
+import { currentRainLevel, type RainLevel } from './lib/rain'
 import { setSensLevel, skipSensPrompt, useSensAsked, useSensLevel } from './lib/sensitivity'
 
 const FEEDBACK_URL = (import.meta.env.VITE_FEEDBACK_URL ?? '').trim()
@@ -130,7 +131,7 @@ export default function App() {
   return (
     <div className="page" style={{ '--sky-top': sky.top, '--sky-bottom': sky.bottom } as CSSProperties}>
       <section className="sky">
-        {fxKind && <WeatherFx kind={fxKind} />}
+        {fxKind && <WeatherFx kind={fxKind} rainLevel={weather ? currentRainLevel(weather) : 0} />}
 
         <header className="bar">
           <label className="place">
@@ -501,7 +502,10 @@ const LEAVES = [
 ]
 
 /** 하늘 전체에 깔리는 날씨 효과 */
-function WeatherFx({ kind }: { kind: FxKind }) {
+/** 비 세기별 빗방울 수 (약함·보통·강함). 눈은 늘 같은 양 */
+const DROP_COUNT = [10, 18, 24]
+
+function WeatherFx({ kind, rainLevel }: { kind: FxKind; rainLevel: RainLevel }) {
   if (kind === 'sun') {
     return (
       <div className="fx fx-sun" aria-hidden>
@@ -532,7 +536,7 @@ function WeatherFx({ kind }: { kind: FxKind }) {
   }
   return (
     <div className={`fx fx-${kind}`} aria-hidden>
-      {DROPS.map((d, i) => (
+      {DROPS.slice(0, kind === 'rain' ? DROP_COUNT[rainLevel] : DROPS.length).map((d, i) => (
         <span
           key={i}
           style={{

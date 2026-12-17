@@ -55,6 +55,12 @@ export const ja: UiText = {
     sheetDesc: '選ぶと服装のおすすめをあなたに合わせます。あとで下の設定から変えられます。',
     skip: 'あとで',
   },
+  rain: {
+    now: (kind, level, until) =>
+      `${kind === 'snow' ? '🌨 今、' : '🌧 今、'}${['弱い', 'やや強い', '強い'][level]}${kind === 'snow' ? '雪' : '雨'}が降っています${until ? `（${until}ごろ止む見込み）` : ''}`,
+    later: (kind, level, from) =>
+      `${kind === 'snow' ? '🌨' : '🌧'} ${from}ごろから${['弱い', 'やや強い', '強い'][level]}${kind === 'snow' ? '雪' : '雨'}の予報です`,
+  },
   weather: {
     clear: '晴れ',
     partly: '晴れ時々くもり',

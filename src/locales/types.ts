@@ -63,6 +63,11 @@ export interface UiText {
     sheetDesc: string // 첫 방문 안내 설명
     skip: string
   }
+  // 비·눈 소식 (시작 시각·세기). level 0 약함 / 1 보통 / 2 강함, 시각은 hourLabel로 만든 문구
+  rain: {
+    now: (kind: 'rain' | 'snow', level: 0 | 1 | 2, until: string | null) => string
+    later: (kind: 'rain' | 'snow', level: 0 | 1 | 2, from: string) => string
+  }
   // 날씨 설명
   weather: Record<WeatherKey, string>
   // 데이터 오류

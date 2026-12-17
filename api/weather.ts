@@ -6,7 +6,7 @@
  *
  * 필요한 환경변수: KMA_SERVICE_KEY (공공데이터포털 '일반 인증키(Decoding)')
  */
-import type { DayForecast, HourForecast, Weather } from '../src/types'
+import type { DayForecast, HourForecast, RainHour, Weather } from '../src/types'
 
 declare const process: { env: Record<string, string | undefined> }
 
@@ -215,11 +215,24 @@ export function buildMidDaily(ta: Record<string, unknown>, land: Record<string, 
 }
 
 /** 예보 항목들을 시각별로 묶기: { '202612140900': { TMP: 3, POP: 20, ... } } */
+/**
+ * 단기예보 PCP(1시간 강수량) 문구 → mm
+ * "강수없음", "1mm 미만", "1.0mm", "30.0~50.0mm", "50.0mm 이상" 형태로 온다
+ */
+export function parsePcp(text: string | undefined): number {
+  if (!text || text.includes('없음')) return 0
+  const nums = text.match(/\d+(?:\.\d+)?/g)?.map(Number)
+  if (!nums?.length) return 0
+  if (text.includes('미만')) return nums[0] / 2 // 1mm 미만 → 0.5
+  if (text.includes('~')) return (nums[0] + nums[1]) / 2 // 30~50mm → 40
+  return nums[0]
+}
+
 function groupForecast(items: KmaItem[]) {
   const byTime = new Map<string, Record<string, number>>()
   for (const it of items) {
     const key = `${it.fcstDate}${it.fcstTime}`
-    const v = Number(it.fcstValue)
+    const v = it.category === 'PCP' ? parsePcp(it.fcstValue) : Number(it.fcstValue)
     if (Number.isNaN(v)) continue
     const row = byTime.get(key) ?? {}
     row[it.category] = v
@@ -310,6 +323,15 @@ export function buildWeather(
     }
   }
 
+  // 지금부터 24시간의 시간별 강수 (비 시작 시각·세기 안내용)
+  const rainHours: RainHour[] = keys
+    .filter((k) => k >= nowKey)
+    .slice(0, 24)
+    .map((k) => {
+      const r = hours.get(k)!
+      return { time: toIso(k), mm: r.PCP ?? 0, code: toWmo(r.PTY ?? 0, r.SKY ?? 1), rainChance: r.POP ?? 0 }
+    })
+
   return {
     temp,
     feelsLike: feelsLike(temp, wind),
@@ -322,6 +344,7 @@ export function buildWeather(
     rainChance,
     updatedAt: toIso(nowKey),
     commute: { morning: nextAt(at.am), evening: nextAt(at.pm) },
+    hours: rainHours,
     source: 'kma',
     daily: buildDaily(fcst, today),
   }

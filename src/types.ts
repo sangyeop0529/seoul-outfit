@@ -15,6 +15,7 @@ export interface Weather {
     evening: HourForecast // 다가오는 저녁 7시
   }
   source: 'kma' | 'open-meteo' | 'jma' // 데이터 출처 (화면 하단 표시용). jma = Open-Meteo에 일본 기상청 강수확률·기온을 덮어쓴 것
+  hours?: RainHour[]    // 지금부터 최대 24시간의 시간별 강수 (비 시작·세기 안내용)
   daily?: DayForecast[] // 기상청 단기예보로 만든 내일 이후 일별 예보 (최대 4일)
 }
 
@@ -25,6 +26,14 @@ export interface HourForecast {
   feelsLike: number  // 체감온도 (°C)
   rainChance: number // 강수확률 (%)
   code: number       // WMO 날씨 코드
+}
+
+/** 시간별 강수 (비가 언제 시작해서 얼마나 오는지 계산용) */
+export interface RainHour {
+  time: string       // "2026-12-14T14:00"
+  mm: number         // 그 시간의 강수량 (mm)
+  code: number       // WMO 날씨 코드
+  rainChance: number // 강수확률 (%)
 }
 
 /** 옷차림 추천 결과 */
