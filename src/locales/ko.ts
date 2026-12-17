@@ -55,12 +55,6 @@ export const ko: UiText = {
     sheetDesc: '고르면 옷차림 추천을 나에게 맞춰요. 나중에 아래 설정에서 바꿀 수 있어요.',
     skip: '나중에 할게요',
   },
-  rain: {
-    now: (kind, level, until) =>
-      `${kind === 'snow' ? '🌨 지금 눈이' : '🌧 지금 비가'} ${['약하게', '보통 세기로', '강하게'][level]} 와요${until ? ` · ${until}쯤 그쳐요` : ''}`,
-    later: (kind, level, from) =>
-      `${kind === 'snow' ? '🌨' : '🌧'} ${from}부터 ${kind === 'snow' ? '눈이' : '비가'} ${['약하게', '보통 세기로', '강하게'][level]} 와요`,
-  },
   weather: {
     clear: '맑음',
     partly: '구름 조금',
