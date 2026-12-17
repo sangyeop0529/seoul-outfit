@@ -2,10 +2,12 @@ import type { Condition, Outfit, Weather } from '../types'
 import { edition } from '../editions'
 import { isRain, isSnow } from './weatherCode'
 import type { AirGrade } from './air'
+import { getSensBias, getSensLevel, SENS_DEFAULT } from './sensitivity'
 
 /** 기온에 맞는 옷차림 구간 (구간표가 실제 기온 기준이라 체감온도가 아닌 기온을 넣는다) */
 export function getTier(temp: number) {
-  return edition.tiers.find((t) => temp >= t.min)!
+  const adj = temp + getSensBias() // 내 체감 보정 (보통이면 0)
+  return edition.tiers.find((t) => adj >= t.min)!
 }
 
 /** 오늘 그림에 쓸 하늘 상태: 눈 예보 > 비(지금 오거나 강수확률 50% 이상) > 맑음 */
@@ -30,7 +32,8 @@ function imageCandidates(tierIndex: number, condition: Condition): string[] {
 
 /** dustGrade: 미세먼지 등급 (미세먼지를 쓰는 버전에서만) */
 export function recommendOutfit(w: Weather, dustGrade?: AirGrade): Outfit {
-  const tierIndex = edition.tiers.findIndex((t) => w.temp >= t.min)
+  const adj = w.temp + getSensBias()
+  const tierIndex = edition.tiers.findIndex((t) => adj >= t.min)
   const tier = edition.tiers[tierIndex]
   const t = edition.tips
   const tips: string[] = []
@@ -41,6 +44,8 @@ export function recommendOutfit(w: Weather, dustGrade?: AirGrade): Outfit {
   if (isSnow(w.code)) tips.push(t.snow)
   else if (w.precipitation > 0 || w.rainChance >= 50) tips.push(t.rain(w.rainChance))
   else if (w.rainChance >= 30) tips.push(t.maybeRain(w.rainChance))
+
+  if (getSensLevel() !== SENS_DEFAULT) tips.push(t.sensApplied(edition.ui.sens.levels[getSensLevel()]))
 
   const gap = w.todayMax - w.todayMin
   if (gap >= 10) tips.push(t.bigGap(Math.round(gap)))

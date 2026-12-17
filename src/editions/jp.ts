@@ -43,6 +43,7 @@ export const jp: Edition = {
     maybeRain: (c) => `🌂 折りたたみ傘があると安心（降水確率 ${c}%）`,
     bigGap: (g) => `🌡️ 寒暖差が${g}°Cあります。羽織りものを。`,
     windy: '💨 風が強いです。ウインドブレーカーや帽子がおすすめ。',
+    sensApplied: (l) => `🧍 体感設定（${l}）を反映しています。`,
   },
   air: false,
 }

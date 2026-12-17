@@ -292,3 +292,17 @@ html:lang(ja) .answer { font-size: clamp(26px, 7.4vw, 36px); }
   .sk, .spin { animation: none; }
   .sky { transition: none; }
 }
+
+/* 내 체감 설정 */
+.sens-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 4px; }
+.sens-chip { font: inherit; font-size: 13px; padding: 8px 12px; border-radius: 999px; border: 1px solid #d8dce4; background: #fff; color: var(--ink); cursor: pointer; }
+.sens-chip.on { background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 700; }
+.sens-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0 auto; max-width: 480px;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); background: #fff; color: var(--ink);
+  border-radius: 20px 20px 0 0; box-shadow: 0 -8px 28px rgba(20, 30, 60, 0.18); text-align: center;
+}
+.sens-sheet strong { font-size: 17px; }
+.sens-sheet p { margin: 6px 0 10px; font-size: 13px; opacity: 0.7; word-break: keep-all; text-wrap: balance; }
+html:lang(ja) .sens-sheet p { word-break: normal; line-break: strict; }
+.sens-skip { font: inherit; font-size: 13px; margin-top: 10px; padding: 8px 14px; border: 0; background: none; color: inherit; opacity: 0.6; cursor: pointer; text-decoration: underline; }

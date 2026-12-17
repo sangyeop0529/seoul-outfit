@@ -7,6 +7,7 @@ import { skyCss, skyFor, type Sky } from './lib/sky'
 import { CITIES, loadSavedPlace, nearestCity, savePlace, type Place } from './data/cities'
 import { fetchAir, type Air } from './lib/air'
 import { edition } from './editions'
+import { setSensLevel, skipSensPrompt, useSensAsked, useSensLevel } from './lib/sensitivity'
 
 const FEEDBACK_URL = (import.meta.env.VITE_FEEDBACK_URL ?? '').trim()
 const feedbackUrl = FEEDBACK_URL.startsWith('https://') ? FEEDBACK_URL : ''
@@ -17,6 +18,8 @@ type Status = 'loading' | 'error' | 'done'
 const STALE_MS = 10 * 60 * 1000 // 10분
 
 export default function App() {
+  useSensLevel() // 체감 설정이 바뀌면 화면 전체가 다시 그려지게 구독
+  const sensAsked = useSensAsked()
   const [place, setPlace] = useState<Place>(loadSavedPlace)
   const [weather, setWeather] = useState<Weather | null>(null)
   const [weekly, setWeekly] = useState<DayForecast[]>([])
@@ -171,6 +174,7 @@ export default function App() {
         )}
         {weather ? <Details weather={weather} weekly={weekly} weeklyJma={weeklyJma} air={air} placeName={place.name} /> : <DetailsSkeleton />}
       </section>
+      {weather && !sensAsked && <SensSheet />}
     </div>
   )
 }
@@ -321,6 +325,11 @@ function Details({
             </a>
           )}
           <details>
+            <summary>{edition.ui.sens.title}</summary>
+            <SensChoices />
+            <p>{edition.ui.sens.hint}</p>
+          </details>
+          <details>
             <summary>{edition.ui.help.guideTitle}</summary>
             <p>{edition.ui.help.guideIos}</p>
             <p>{edition.ui.help.guideAndroid}</p>
@@ -334,6 +343,41 @@ function Details({
         </div>
       </footer>
     </>
+  )
+}
+
+/** 추위·더위 5단계 고르기 (하단 설정과 첫 방문 안내가 같이 쓴다) */
+function SensChoices() {
+  const level = useSensLevel()
+  return (
+    <div className="sens-choices" role="radiogroup" aria-label={edition.ui.sens.question}>
+      {edition.ui.sens.levels.map((label, i) => (
+        <button
+          key={label}
+          type="button"
+          role="radio"
+          aria-checked={i === level}
+          className={i === level ? 'sens-chip on' : 'sens-chip'}
+          onClick={() => setSensLevel(i)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** 처음 방문했을 때 한 번만 보이는 하단 안내 */
+function SensSheet() {
+  return (
+    <div className="sens-sheet" role="dialog" aria-label={edition.ui.sens.question}>
+      <strong>{edition.ui.sens.question}</strong>
+      <p>{edition.ui.sens.sheetDesc}</p>
+      <SensChoices />
+      <button type="button" className="sens-skip" onClick={skipSensPrompt}>
+        {edition.ui.sens.skip}
+      </button>
+    </div>
   )
 }
 

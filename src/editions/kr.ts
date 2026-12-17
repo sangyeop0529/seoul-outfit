@@ -35,6 +35,7 @@ export const kr: Edition = {
     maybeRain: (c) => `🌂 작은 우산이 있으면 좋아요 (강수확률 ${c}%)`,
     bigGap: (g) => `🌡️ 일교차가 ${g}°C예요. 겉옷을 챙기세요.`,
     windy: '💨 바람이 강해요. 바람막이나 모자가 좋아요.',
+    sensApplied: (l) => `🧍 내 체감 설정(${l})을 반영했어요.`,
   },
   air: false,
 }

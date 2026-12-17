@@ -41,6 +41,7 @@ export interface Edition {
     maybeRain: (chance: number) => string
     bigGap: (gap: number) => string
     windy: string
+    sensApplied: (label: string) => string // 내 체감 설정을 반영했다는 안내
     hot?: string        // 28° 이상
     freezing?: string   // 5° 미만
     dust?: (grade: string) => string // 미세먼지 나쁨 이상

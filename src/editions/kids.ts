@@ -1,5 +1,5 @@
 import type { Edition } from './types'
-import { ko } from '../locales/ko'
+import { ko, koKidsSens } from '../locales/ko'
 import { KR_CITIES } from '../data/cities-kr'
 
 /**
@@ -10,7 +10,7 @@ import { KR_CITIES } from '../data/cities-kr'
  */
 export const kids: Edition = {
   id: 'kids',
-  ui: ko,
+  ui: { ...ko, sens: koKidsSens },
   weather: 'kma',
   timezone: 'Asia/Seoul',
   cities: KR_CITIES,
@@ -42,6 +42,7 @@ export const kids: Edition = {
     maybeRain: (c) => `🌂 작은 우산 챙겨 주세요 (${c}%)`,
     bigGap: (g) => `🌡️ 일교차 ${g}°, 겉옷 챙겨 주세요.`,
     windy: '💨 바람이 세요. 모자를 씌워 주세요.',
+    sensApplied: (l) => `🧒 우리 아이 체감 설정(${l})을 반영했어요.`,
     hot: '🧢 모자와 물병을 챙겨 주세요.',
     freezing: '🚗 카시트에선 패딩을 벗겨 주세요.',
     dust: (g) => `😷 미세먼지 ${g}, 마스크 챙겨 주세요.`,

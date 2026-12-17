@@ -54,6 +54,15 @@ export interface UiText {
     privacyTitle: string
     privacy: string[] // 문단별
   }
+  // 내 체감 설정: 옷차림 구간만 바꾸고 기온 표시는 그대로
+  sens: {
+    title: string // 하단 설정 이름
+    question: string
+    levels: [string, string, string, string, string] // 추위 많이 탐 ~ 더위 많이 탐
+    hint: string
+    sheetDesc: string // 첫 방문 안내 설명
+    skip: string
+  }
   // 날씨 설명
   weather: Record<WeatherKey, string>
   // 데이터 오류
