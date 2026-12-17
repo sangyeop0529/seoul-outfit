@@ -210,7 +210,7 @@ button, select { font: inherit; color: inherit; }
 .help summary::-webkit-details-marker { display: none; }
 .help summary::after { content: ' ▾'; }
 .help details[open] summary::after { content: ' ▴'; }
-.help details p { margin: 4px 0; text-align: left; word-break: keep-all; }
+.help details p { margin: 4px 0; text-align: center; word-break: keep-all; text-wrap: balance; }
 html:lang(ja) .help details p { word-break: normal; line-break: strict; }
 
 /* ===== 스켈레톤 ===== */
