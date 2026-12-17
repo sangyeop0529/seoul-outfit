@@ -26,6 +26,18 @@ npm run build                    # 타입검사(src·api) + 빌드
 | `VITE_FEEDBACK_URL` | 의견 보내기 링크(`https://`로 시작). 빌드 때 읽으니 바꾸면 Redeploy |
 | `VITE_SITE_URL` | 공유 이미지(og) 절대주소용. 비우면 Vercel 기본 주소 사용 |
 | `KMA_SERVICE_KEY` | 기상청 공공데이터 키 (한국판·키즈판). Sensitive로 저장, `VITE_` 접두사 금지 |
+| `VITE_VAPID_PUBLIC_KEY` | 알림 공개 키. 비우면 설정창에서 알림 항목이 숨겨짐. 빌드 때 읽으니 바꾸면 Redeploy |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | 알림 서버용 키와 연락처(`mailto:…`). 개인키는 Sensitive |
+| `CRON_SECRET` | 알림 발송 주소 보호용 비밀값. Sensitive |
+| `UPSTASH_REDIS_REST_URL` / `_TOKEN` | 알림 구독 저장소(Upstash Redis). Vercel Marketplace에서 연결하면 자동 생성(`KV_REST_API_*` 이름도 인식) |
+
+## 출근 전 알림 설정 (한 번만)
+세 사이트(한국·키즈·일본)가 같은 키와 같은 저장소를 쓰고, 발송은 한국판 주소 하나로 전부 처리해요.
+1. 내 컴퓨터에서 `node scripts/vapid-keys.mjs` 실행 → 출력값을 Vercel 환경변수에 입력 (3개 프로젝트 모두 같은 값). 개인키는 어디에도 붙여넣지 않기
+2. Vercel Marketplace에서 Upstash Redis를 만들고 3개 프로젝트에 연결
+3. GitHub 저장소 Settings → Secrets에 `PUSH_URL`(한국판 주소)과 `CRON_SECRET`(Vercel과 같은 값) 추가
+4. Redeploy 후 설정창에서 알림 켜기 → GitHub Actions의 `push-cron`을 수동 실행하거나, 확인용으로 `curl -H "Authorization: Bearer $CRON_SECRET" "<주소>/api/push-send?force=1"` (지금 바로 전체 발송, `dry=1`은 대상 수만 확인)
+- iPhone은 홈 화면에 추가한 앱에서만 켤 수 있어요(iOS 16.4 이상). GitHub Actions 예약은 몇 분 늦을 수 있어 알림은 설정한 시각 이후 최대 1시간 안에 나가요.
 
 ## 구조
 - `src/editions/` — 버전별 설정(기온 구간·옷 이름·그림 폴더·문구). `meta.ts`는 제목·공유 이미지 같은 사이트 정보

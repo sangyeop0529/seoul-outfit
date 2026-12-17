@@ -72,6 +72,20 @@ export interface UiText {
     hour: (h: number) => string // 예: 8시
     done: string
   }
+  // 출근 전 알림
+  push: {
+    title: string
+    desc: string
+    on: string
+    off: string
+    leadLabel: string
+    lead: (min: number) => string // 예: 1시간 전
+    iosInstall: string
+    unsupported: string
+    denied: string
+    error: string
+  }
+  pushMsg: { title: (morning: string) => string; rain: string; maybeRain: string } // {t}=기온 {c}=강수확률
   // 날씨 설명
   weather: Record<WeatherKey, string>
   // 데이터 오류

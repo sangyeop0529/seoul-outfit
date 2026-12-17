@@ -9,6 +9,7 @@ import { fetchAir, type Air } from './lib/air'
 import { edition } from './editions'
 import { currentRainLevel, type RainLevel } from './lib/rain'
 import { setSensLevel, skipSensPrompt, SENS_DEFAULT, useSensAsked, useSensLevel } from './lib/sensitivity'
+import { disablePush, enablePush, LEADS, setLead, syncPush, usePush } from './lib/push'
 import { AM_HOURS, PM_HOURS, setCommute, useCommute, type Commute } from './lib/commute'
 
 const FEEDBACK_URL = (import.meta.env.VITE_FEEDBACK_URL ?? '').trim()
@@ -20,11 +21,16 @@ type Status = 'loading' | 'error' | 'done'
 const STALE_MS = 10 * 60 * 1000 // 10분
 
 export default function App() {
-  useSensLevel() // 체감 설정이 바뀌면 화면 전체가 다시 그려지게 구독
+  const sensLevel = useSensLevel() // 체감 설정이 바뀌면 화면 전체가 다시 그려지게 구독
   const sensAsked = useSensAsked()
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const push = usePush()
   const commute = useCommute() // 출퇴근 시간이 바뀌면 날씨를 그 시각 기준으로 다시 받는다
   const [place, setPlace] = useState<Place>(loadSavedPlace)
+  // 출근 전 알림이 켜져 있으면, 장소·출근 시간·체감·알림 시각이 바뀔 때마다 서버의 내 설정도 맞춘다 (앱을 열 때도 한 번)
+  useEffect(() => {
+    if (push.status === 'on') void syncPush(place)
+  }, [push.status, push.lead, place, commute.am, sensLevel])
   const [weather, setWeather] = useState<Weather | null>(null)
   const [weekly, setWeekly] = useState<DayForecast[]>([])
   const [weeklyJma, setWeeklyJma] = useState(false) // 일본판: 주간 예보에 일본 기상청 값을 썼는지 (출처 표시용)
@@ -183,7 +189,7 @@ export default function App() {
         {weather ? <Details weather={weather} weekly={weekly} weeklyJma={weeklyJma} air={air} placeName={place.name} /> : <DetailsSkeleton />}
       </section>
       {weather && !sensAsked && <SensSheet />}
-      {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsSheet place={place} onClose={() => setSettingsOpen(false)} />}
     </div>
   )
 }
@@ -408,8 +414,41 @@ function CommuteChoices({ value, onChange }: { value?: Commute; onChange?: (c: C
   )
 }
 
+/** 출근 전 알림 켜기·끄기 (서버 키가 설정되지 않은 배포에서는 보이지 않는다) */
+function PushSection({ place }: { place: Place }) {
+  const { status, busy, lead, error } = usePush()
+  const t = edition.ui.push
+  if (status === 'unavailable') return null
+  const note = status === 'ios-install' ? t.iosInstall : status === 'unsupported' ? t.unsupported : status === 'denied' ? t.denied : ''
+  const canToggle = status === 'on' || status === 'off'
+  return (
+    <>
+      <strong className="sheet-sub">{t.title}</strong>
+      <p>{t.desc}</p>
+      {canToggle && (
+        <button type="button" className={status === 'on' ? 'push-toggle on' : 'push-toggle'} disabled={busy} onClick={() => (status === 'on' ? disablePush() : enablePush(place))}>
+          {status === 'on' ? t.on : t.off}
+        </button>
+      )}
+      {status === 'on' && (
+        <div className="hour-row push-lead" role="radiogroup" aria-label={t.leadLabel}>
+          <span className="hour-label">{t.leadLabel}</span>
+          <div className="hour-chips">
+            {LEADS.map((m) => (
+              <button key={m} type="button" role="radio" aria-checked={m === lead} className={m === lead ? 'sens-chip hour-chip on' : 'sens-chip hour-chip'} onClick={() => setLead(m)}>
+                {t.lead(m)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {(note || error) && <p className="push-note" role="status">{note || error}</p>}
+    </>
+  )
+}
+
 /** 상단 설정 버튼으로 여는 설정창: 바꾸는 즉시 저장 */
-function SettingsSheet({ onClose }: { onClose: () => void }) {
+function SettingsSheet({ place, onClose }: { place: Place; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
@@ -431,6 +470,7 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
         <strong className="sheet-sub">{edition.ui.sens.title}</strong>
         <SensChoices />
         <p>{edition.ui.sens.hint}</p>
+        <PushSection place={place} />
       </div>
     </>
   )

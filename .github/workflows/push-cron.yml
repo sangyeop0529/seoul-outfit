@@ -1,0 +1,20 @@
+# 15분마다 알림 서버 함수를 깨운다. 보낼 시각이 된 사람에게만 알림이 나간다.
+# 필요한 GitHub Secrets: PUSH_URL (예: https://seoul-outfit.vercel.app), CRON_SECRET (Vercel 환경변수와 같은 값)
+name: push-cron
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: 알림 보내기 호출
+        env:
+          PUSH_URL: ${{ secrets.PUSH_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --retry 2 --max-time 60 -H "Authorization: Bearer ${CRON_SECRET}" "${PUSH_URL%/}/api/push-send"
