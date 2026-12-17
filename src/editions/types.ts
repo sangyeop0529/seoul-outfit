@@ -26,6 +26,8 @@ export interface Edition {
   imageDir: string
   figureAlt: (label: string) => string
   /** 아침·오후 시간대 (예: 출근 8시·퇴근 19시, 등원 9시·하원 16시) */
+  /** 도시별 랜드마크 그림 (public/<dir>/<도시 id>.webp). ids에 있는 도시만 보여준다 */
+  landmarks: { dir: string; ids: string[] }
   commute: {
     heading: string
     morning: { title: string; hour: number }

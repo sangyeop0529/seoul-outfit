@@ -96,7 +96,9 @@ button, select { font: inherit; color: inherit; }
 /* 커플은 하늘에 그림자와 함께 서 있고, 흰 시트는 발 아래 여백을 두고 시작한다 */
 .figure { position: relative; display: flex; justify-content: center; margin-top: 4px; }
 /* 너비를 고정하고 높이는 그림 비율대로: 우산 그림은 위로 더 길어서 사람 크기는 기본 그림과 같다 */
-.figure-img { display: block; width: min(62vw, 250px); height: auto; }
+.figure-img { display: block; position: relative; z-index: 1; width: min(62vw, 250px); height: auto; }
+/* 도시 랜드마크: 캐릭터 뒤 하단에 연하게 */
+.landmark { position: absolute; z-index: 0; bottom: 6px; left: 50%; width: min(100vw, 440px); transform: translateX(-50%); opacity: 0.6; pointer-events: none; }
 .figure::after {
   /* 발밑 그림자 */
   content: '';

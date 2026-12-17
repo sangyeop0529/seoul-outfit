@@ -26,6 +26,7 @@ export const kids: Edition = {
   ],
   imageDir: 'outfits-kids',
   figureAlt: (label) => `${label} 날의 옷차림을 한 아이들 그림`,
+  landmarks: { dir: 'landmarks', ids: ['seoul', 'busan', 'jeju', 'daegu', 'incheon', 'daejeon'] },
   commute: {
     heading: '등원·하원 길',
     morning: { title: '등원', hour: 9 },

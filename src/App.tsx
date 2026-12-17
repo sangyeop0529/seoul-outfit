@@ -171,7 +171,7 @@ export default function App() {
           </div>
         </header>
 
-        {weather ? <Hero weather={weather} /> : <HeroSkeleton />}
+        {weather ? <Hero weather={weather} placeId={place.id} /> : <HeroSkeleton />}
       </section>
 
       <section className="sheet">
@@ -195,7 +195,9 @@ function todayLabel(iso: string) {
 }
 
 /** 하늘 위: 한 줄 답 + 지금 날씨 + 그림 (발이 아래 시트 위에 서 있게) */
-function Hero({ weather: w }: { weather: Weather }) {
+function Hero({ weather: w, placeId }: { weather: Weather; placeId: string }) {
+  const { dir, ids } = edition.landmarks
+  const landmark = ids.includes(placeId) ? `/${dir}/${placeId}.webp` : null // 내 위치(GPS)는 랜드마크 없음
   const outfit = recommendOutfit(w)
   const sky = describeWeather(w.code)
   return (
@@ -212,6 +214,7 @@ function Hero({ weather: w }: { weather: Weather }) {
         {edition.ui.todayLine(Math.round(w.todayMin), Math.round(w.todayMax), w.rainChance)}
       </p>
       <figure className="figure">
+        {landmark && <img key={landmark} className="landmark" src={landmark} alt="" aria-hidden />}
         <FallbackImg key={outfit.images.join()} className="figure-img" srcs={outfit.images} alt={edition.figureAlt(outfit.label)} />
       </figure>
     </div>

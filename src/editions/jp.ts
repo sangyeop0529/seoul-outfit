@@ -22,6 +22,7 @@ export const jp: Edition = {
   ],
   imageDir: 'outfits',
   figureAlt: (label) => `${label}日の服装をしたカップルのイラスト`,
+  landmarks: { dir: 'landmarks-jp', ids: [] },
   commute: {
     heading: '通勤',
     morning: { title: '出勤', hour: 8 },
