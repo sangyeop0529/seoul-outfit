@@ -9,6 +9,8 @@ export const SITE_META = {
     appleIcon: '/apple-touch-icon.png',
     themeColor: '#7D96D2',
     lang: 'ko',
+    ogImage: '/og-kr.png',
+    ogLocale: 'ko_KR',
   },
   kids: {
     title: '우리 아이 뭐 입히지? - 날씨별 아이 옷차림',
@@ -19,6 +21,8 @@ export const SITE_META = {
     appleIcon: '/apple-touch-icon-kids.png',
     themeColor: '#6FB6F2',
     lang: 'ko',
+    ogImage: '/og-kids.png',
+    ogLocale: 'ko_KR',
   },
   jp: {
     title: '今日なに着る？ - 天気別コーデ',
@@ -29,6 +33,8 @@ export const SITE_META = {
     appleIcon: '/apple-touch-icon.png',
     themeColor: '#7D96D2',
     lang: 'ja',
+    ogImage: '/og-jp.png',
+    ogLocale: 'ja_JP',
   },
 } as const
 

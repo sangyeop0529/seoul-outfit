@@ -45,6 +45,15 @@ export interface UiText {
   weeklyLabel: string // 주간 예보 출처 앞에 붙는 말
   jmaName: string // 일본 기상청
   processedNote: string // 가공했다는 표시 (일본 기상청 출처 표기 규칙)
+  // 하단 안내
+  help: {
+    feedback: string // 의견 보내기 링크 이름
+    guideTitle: string
+    guideIos: string
+    guideAndroid: string
+    privacyTitle: string
+    privacy: string[] // 문단별
+  }
   // 날씨 설명
   weather: Record<WeatherKey, string>
   // 데이터 오류

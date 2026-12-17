@@ -35,6 +35,18 @@ export const ko: UiText = {
   weeklyLabel: '주간 예보',
   jmaName: '일본 기상청',
   processedNote: '(가공하여 작성)',
+  help: {
+    feedback: '의견 보내기',
+    guideTitle: '홈 화면에 추가하기',
+    guideIos: "iPhone: Safari에서 공유 버튼(□↑) → '홈 화면에 추가'",
+    guideAndroid: "Android: Chrome 메뉴(⋮) → '홈 화면에 추가' 또는 '앱 설치'",
+    privacyTitle: '개인정보 안내',
+    privacy: [
+      '위치는 우리 동네 날씨를 가져오는 데만 써요. 약 1km 단위로 줄인 좌표가 날씨 제공처(기상청·Open-Meteo 등)에 전달되고, 이 앱이 따로 저장하지 않아요.',
+      '고른 도시는 내 기기(브라우저)에만 저장돼요.',
+      '방문 수는 개인을 식별하지 않는 방식으로 집계해요.',
+    ],
+  },
   weather: {
     clear: '맑음',
     partly: '구름 조금',

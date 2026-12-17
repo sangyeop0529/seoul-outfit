@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="__SITE_DESCRIPTION__" />
     <meta name="theme-color" content="__SITE_THEME__" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="__SITE_TITLE__" />
+    <meta property="og:description" content="__SITE_DESCRIPTION__" />
+    <meta property="og:site_name" content="__SITE_APP_TITLE__" />
+    <meta property="og:locale" content="__SITE_OG_LOCALE__" />
+    <meta property="og:image" content="__SITE_OG_IMAGE__" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="manifest" href="__SITE_MANIFEST__" />
     <link rel="icon" type="image/png" sizes="32x32" href="__SITE_FAVICON__" />
     <link rel="apple-touch-icon" href="__SITE_APPLE_ICON__" />
@@ -18,5 +27,7 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Vercel Web Analytics: 대시보드에서 Analytics를 켜야 집계된다 (꺼져 있거나 로컬이면 아무 일도 없다) -->
+    <script defer src="/_vercel/insights/script.js"></script>
   </body>
 </html>

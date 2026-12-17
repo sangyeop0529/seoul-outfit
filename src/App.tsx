@@ -8,6 +8,9 @@ import { CITIES, loadSavedPlace, nearestCity, savePlace, type Place } from './da
 import { fetchAir, type Air } from './lib/air'
 import { edition } from './editions'
 
+const FEEDBACK_URL = (import.meta.env.VITE_FEEDBACK_URL ?? '').trim()
+const feedbackUrl = FEEDBACK_URL.startsWith('https://') ? FEEDBACK_URL : ''
+
 type Status = 'loading' | 'error' | 'done'
 
 /** 화면으로 돌아왔을 때 이 시간보다 오래된 날씨면 새로 받아온다 */
@@ -311,6 +314,24 @@ function Details({
             )}
           </>
         )}
+        <div className="help">
+          {feedbackUrl && (
+            <a className="help-feedback" href={feedbackUrl} target="_blank" rel="noreferrer">
+              {edition.ui.help.feedback}
+            </a>
+          )}
+          <details>
+            <summary>{edition.ui.help.guideTitle}</summary>
+            <p>{edition.ui.help.guideIos}</p>
+            <p>{edition.ui.help.guideAndroid}</p>
+          </details>
+          <details>
+            <summary>{edition.ui.help.privacyTitle}</summary>
+            {edition.ui.help.privacy.map((t) => (
+              <p key={t}>{t}</p>
+            ))}
+          </details>
+        </div>
       </footer>
     </>
   )

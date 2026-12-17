@@ -35,6 +35,18 @@ export const ja: UiText = {
   weeklyLabel: '降水確率・週間予報',
   jmaName: '気象庁',
   processedNote: '（加工して作成）',
+  help: {
+    feedback: 'ご意見・ご要望',
+    guideTitle: 'ホーム画面に追加',
+    guideIos: 'iPhone：Safariで共有ボタン（□↑）→「ホーム画面に追加」',
+    guideAndroid: 'Android：Chromeのメニュー（⋮）→「ホーム画面に追加」または「アプリをインストール」',
+    privacyTitle: 'プライバシーについて',
+    privacy: [
+      '位置情報は、お住まいの地域の天気を取得するためだけに使います。約1km単位に丸めた座標が天気データの提供元（Open-Meteoなど）に送られ、このアプリが別に保存することはありません。',
+      '選んだ都市は、お使いの端末（ブラウザ）にのみ保存されます。',
+      '訪問数は、個人を特定しない方法で集計しています。',
+    ],
+  },
   weather: {
     clear: '晴れ',
     partly: '晴れ時々くもり',

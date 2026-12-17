@@ -203,6 +203,15 @@ button, select { font: inherit; color: inherit; }
 
 .footer { margin-top: 28px; text-align: center; font-size: 12px; color: var(--ink-faint); line-height: 1.6; }
 .footer a { color: inherit; }
+.help { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.help-feedback { font-weight: 700; text-decoration: none; padding: 8px 16px; border-radius: 999px; background: #eef0f4; color: var(--ink); }
+.help details { width: 100%; max-width: 420px; }
+.help summary { cursor: pointer; padding: 6px 0; list-style: none; }
+.help summary::-webkit-details-marker { display: none; }
+.help summary::after { content: ' ▾'; }
+.help details[open] summary::after { content: ' ▴'; }
+.help details p { margin: 4px 0; text-align: left; word-break: keep-all; }
+html:lang(ja) .help details p { word-break: normal; line-break: strict; }
 
 /* ===== 스켈레톤 ===== */
 .sk {
