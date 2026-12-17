@@ -101,7 +101,7 @@ function body(sub: PushSubscription, place: Place) {
     sens: 0, // 이전 방식(하나의 보정값). 새 방식은 아래 cold·heat를 쓴다
     cold: COLD_BIAS[getSens().cold],
     heat: HEAT_BIAS[getSens().heat],
-    tiers: edition.tiers.map((t) => ({ min: Number.isFinite(t.min) ? t.min : -1000, headline: t.headline })),
+    tiers: edition.tiers.map((t) => ({ min: Number.isFinite(t.min) ? t.min : -1000, headline: t.headline, img: `/${edition.imageDir}/${t.image}` })),
     msg: messages(),
   }
 }

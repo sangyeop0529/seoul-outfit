@@ -17,7 +17,7 @@ export interface PushSub {
   sens: number // 체감 보정 (°C). 이전 방식: 기온과 상관없이 더하는 값
   cold?: number // 추위 보정 (°C, 0 이하). 있으면 cold·heat를 기온에 따라 섞어 쓴다
   heat?: number // 더위 보정 (°C, 0 이상)
-  tiers: { min: number; headline: string }[]
+  tiers: { min: number; headline: string; img?: string }[] // img: 옷차림 그림 경로(확장자 제외, 예: /outfits/outfit_03). 비 오는 날은 뒤에 _rain을 붙인 그림
   msg: { title: string; rain: string; maybeRain: string } // {t}=기온, {c}=강수확률
   lastSent?: string // 마지막으로 보낸 날짜 (현지)
   updatedAt: number
@@ -85,7 +85,8 @@ export function parseSubscribe(body: unknown): { sub: Omit<PushSub, 'updatedAt' 
     const min = isObj(t) ? num(t.min, -1000, 100) : null
     const headline = isObj(t) ? str(t.headline, 60) : null
     if (min === null || !headline) return { error: 'bad tiers' }
-    tiers.push({ min, headline })
+    const img = isObj(t) && typeof t.img === 'string' && /^\/[A-Za-z0-9_\-/]{1,80}$/.test(t.img) ? t.img : undefined
+    tiers.push(img ? { min, headline, img } : { min, headline })
   }
   const m = isObj(body.msg) ? body.msg : {}
   const title = str(m.title, 60)
@@ -121,13 +122,14 @@ export function sensBias(s: Pick<PushSub, 'sens' | 'cold' | 'heat'>, temp: numbe
   return (s.cold ?? 0) * (1 - w) + (s.heat ?? 0) * w
 }
 
-export function buildMessage(s: Pick<PushSub, 'tiers' | 'sens' | 'cold' | 'heat' | 'msg'>, temp: number, rainChance: number): { title: string; body: string } {
+export function buildMessage(s: Pick<PushSub, 'tiers' | 'sens' | 'cold' | 'heat' | 'msg'>, temp: number, rainChance: number): { title: string; body: string; image?: string } {
   const adj = temp + sensBias(s, temp)
   const tier = s.tiers.find((t) => adj >= t.min) ?? s.tiers[s.tiers.length - 1]
   const rainLine = rainChance >= 50 ? s.msg.rain : rainChance >= 30 ? s.msg.maybeRain : null
   return {
     title: s.msg.title.replace('{t}', String(Math.round(temp))),
     body: [tier.headline, rainLine?.replace('{c}', String(Math.round(rainChance)))].filter(Boolean).join(' · '),
+    image: tier.img ? `${tier.img}${rainChance >= 50 ? '_rain' : ''}.webp` : undefined, // 알림에 보일 캐릭터 그림 경로
   }
 }
 

@@ -14,7 +14,7 @@ self.addEventListener('push', (e) => {
     self.registration.showNotification(d.title || '오늘 뭐 입지', {
       body: d.body || '',
       icon: d.icon || '/icon-192.png',
-      badge: d.icon || '/icon-192.png',
+      badge: d.badge || d.icon || '/icon-192.png',
       tag: 'commute',
       data: { url: d.url || '/' },
     }),

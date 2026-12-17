@@ -4,7 +4,7 @@ import { buildMessage, isDue, localNow, type PushSub } from './push.js'
 export interface SendDeps {
   now: number
   weather: (lat: number, lon: number, tz: string, date: string, hour: number) => Promise<{ temp: number; rainChance: number } | null>
-  send: (sub: PushSub, payload: { title: string; body: string; icon: string; url: string }) => Promise<number>
+  send: (sub: PushSub, payload: { title: string; body: string; icon: string; badge: string; url: string }) => Promise<number>
 }
 
 export interface SendResult {
@@ -36,10 +36,10 @@ export async function runSend(subs: [string, PushSub][], deps: SendDeps, force =
       result.noWeather++ // 기록하지 않는다 → 다음 실행에서 다시 시도
       return
     }
-    const { title, body } = buildMessage(s, w.temp, w.rainChance)
+    const { title, body, image } = buildMessage(s, w.temp, w.rainChance)
     let status: number
     try {
-      status = await deps.send(s, { title, body, icon: s.icon, url: `${s.origin}/` })
+      status = await deps.send(s, { title, body, icon: image ? `${s.origin}${image}` : `${s.origin}${s.icon}`, badge: `${s.origin}${s.icon}`, url: `${s.origin}/` })
     } catch {
       result.failed++
       return
