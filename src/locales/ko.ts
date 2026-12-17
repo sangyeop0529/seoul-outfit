@@ -55,6 +55,7 @@ export const ko: UiText = {
     sheetDesc: '고르면 옷차림 추천을 나에게 맞춰요. 나중에 아래 설정에서 바꿀 수 있어요.',
     skip: '나중에 할게요',
   },
+  settings: { open: '설정', title: '설정', close: '닫기' },
   commuteSet: {
     title: (m, e) => `${m}·${e} 시간`,
     hint: '고른 시간의 예보를 카드에 보여줘요. 설정은 이 기기에만 저장돼요.',

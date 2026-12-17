@@ -63,6 +63,8 @@ export interface UiText {
     sheetDesc: string // 첫 방문 안내 설명
     skip: string
   }
+  // 설정창 (상단 버튼으로 여는 하단 시트)
+  settings: { open: string; title: string; close: string }
   // 출퇴근(등하원) 시간 설정
   commuteSet: {
     title: (morning: string, evening: string) => string // 예: 출근·퇴근 시간

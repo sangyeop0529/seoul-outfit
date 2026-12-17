@@ -22,6 +22,7 @@ const STALE_MS = 10 * 60 * 1000 // 10분
 export default function App() {
   useSensLevel() // 체감 설정이 바뀌면 화면 전체가 다시 그려지게 구독
   const sensAsked = useSensAsked()
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const commute = useCommute() // 출퇴근 시간이 바뀌면 날씨를 그 시각 기준으로 다시 받는다
   const [place, setPlace] = useState<Place>(loadSavedPlace)
   const [weather, setWeather] = useState<Weather | null>(null)
@@ -161,6 +162,9 @@ export default function App() {
             <button className="icon-btn" onClick={useMyLocation} disabled={locating} aria-label={edition.ui.myLocation.label} title={edition.ui.myLocation.title}>
               <LocateIcon />
             </button>
+            <button className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label={edition.ui.settings.open} title={edition.ui.settings.open}>
+              <SettingsIcon />
+            </button>
             <button className="icon-btn" onClick={() => load()} disabled={status === 'loading'} aria-label={edition.ui.refresh.label} title={edition.ui.refresh.title}>
               <RefreshIcon spinning={status === 'loading' && !!weather} />
             </button>
@@ -179,6 +183,7 @@ export default function App() {
         {weather ? <Details weather={weather} weekly={weekly} weeklyJma={weeklyJma} air={air} placeName={place.name} /> : <DetailsSkeleton />}
       </section>
       {weather && !sensAsked && <SensSheet />}
+      {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
     </div>
   )
 }
@@ -329,16 +334,6 @@ function Details({
             </a>
           )}
           <details>
-            <summary>{edition.ui.commuteSet.title(edition.commute.morning.title, edition.commute.evening.title)}</summary>
-            <CommuteChoices />
-            <p>{edition.ui.commuteSet.hint}</p>
-          </details>
-          <details>
-            <summary>{edition.ui.sens.title}</summary>
-            <SensChoices />
-            <p>{edition.ui.sens.hint}</p>
-          </details>
-          <details>
             <summary>{edition.ui.help.guideTitle}</summary>
             <p>{edition.ui.help.guideIos}</p>
             <p>{edition.ui.help.guideAndroid}</p>
@@ -410,6 +405,34 @@ function CommuteChoices({ value, onChange }: { value?: Commute; onChange?: (c: C
       <HourRow label={edition.commute.morning.title} hours={AM_HOURS} value={c.am} onChange={(am) => change({ ...c, am })} />
       <HourRow label={edition.commute.evening.title} hours={PM_HOURS} value={c.pm} onChange={(pm) => change({ ...c, pm })} />
     </div>
+  )
+}
+
+/** 상단 설정 버튼으로 여는 설정창: 바꾸는 즉시 저장 */
+function SettingsSheet({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <>
+      <div className="sheet-backdrop" onClick={onClose} />
+      <div className="sens-sheet settings-sheet" role="dialog" aria-modal="true" aria-label={edition.ui.settings.title}>
+        <div className="settings-head">
+          <strong>{edition.ui.settings.title}</strong>
+          <button type="button" className="settings-close" onClick={onClose}>
+            {edition.ui.settings.close}
+          </button>
+        </div>
+        <strong className="sheet-sub">{edition.ui.commuteSet.title(edition.commute.morning.title, edition.commute.evening.title)}</strong>
+        <CommuteChoices />
+        <p>{edition.ui.commuteSet.hint}</p>
+        <strong className="sheet-sub">{edition.ui.sens.title}</strong>
+        <SensChoices />
+        <p>{edition.ui.sens.hint}</p>
+      </div>
+    </>
   )
 }
 
@@ -635,6 +658,13 @@ const LocateIcon = () => (
     <circle cx="12" cy="12" r="7" />
     <circle cx="12" cy="12" r="2" />
     <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+  </svg>
+)
+const SettingsIcon = () => (
+  <svg {...iconProps}>
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="17" r="2" />
   </svg>
 )
 const RefreshIcon = ({ spinning }: { spinning: boolean }) => (
