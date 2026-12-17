@@ -8,7 +8,7 @@ import { CITIES, loadSavedPlace, nearestCity, savePlace, type Place } from './da
 import { fetchAir, type Air } from './lib/air'
 import { edition } from './editions'
 import { currentRainLevel, type RainLevel } from './lib/rain'
-import { setSensLevel, skipSensPrompt, SENS_DEFAULT, useSensAsked, useSensLevel } from './lib/sensitivity'
+import { setSens, skipSensPrompt, SENS_DEFAULT, SENS_LEVELS, useSens, useSensAsked, type Sens } from './lib/sensitivity'
 import { disablePush, enablePush, LEADS, setLead, syncPush, usePush } from './lib/push'
 import { HOURS, setCommute, useCommute, type Commute } from './lib/commute'
 
@@ -21,7 +21,7 @@ type Status = 'loading' | 'error' | 'done'
 const STALE_MS = 10 * 60 * 1000 // 10분
 
 export default function App() {
-  const sensLevel = useSensLevel() // 체감 설정이 바뀌면 화면 전체가 다시 그려지게 구독
+  const sens = useSens() // 체감 설정이 바뀌면 화면 전체가 다시 그려지게 구독
   const sensAsked = useSensAsked()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const push = usePush()
@@ -30,7 +30,7 @@ export default function App() {
   // 출근 전 알림이 켜져 있으면, 장소·출근 시간·체감·알림 시각이 바뀔 때마다 서버의 내 설정도 맞춘다 (앱을 열 때도 한 번)
   useEffect(() => {
     if (push.status === 'on') void syncPush(place)
-  }, [push.status, push.lead, place, commute.am, sensLevel])
+  }, [push.status, push.lead, place, commute.am, sens])
   const [weather, setWeather] = useState<Weather | null>(null)
   const [weekly, setWeekly] = useState<DayForecast[]>([])
   const [weeklyJma, setWeeklyJma] = useState(false) // 일본판: 주간 예보에 일본 기상청 값을 썼는지 (출처 표시용)
@@ -356,24 +356,31 @@ function Details({
   )
 }
 
-/** 추위·더위 5단계 고르기 (하단 설정은 바로 저장, 첫 방문 안내는 value/onChange로 임시 선택) */
-function SensChoices({ value, onChange }: { value?: number; onChange?: (i: number) => void }) {
-  const saved = useSensLevel()
-  const level = value ?? saved
+/** 한 줄 체감 고르기: 라벨(추위/더위) + 보통·조금·많이 칩 */
+function SensRow({ label, value, onChange }: { label: string; value: number; onChange: (i: number) => void }) {
   return (
-    <div className="sens-choices" role="radiogroup" aria-label={edition.ui.sens.question}>
-      {edition.ui.sens.levels.map((label, i) => (
-        <button
-          key={label}
-          type="button"
-          role="radio"
-          aria-checked={i === level}
-          className={i === level ? 'sens-chip on' : 'sens-chip'}
-          onClick={() => (onChange ? onChange(i) : setSensLevel(i))}
-        >
-          {label}
-        </button>
-      ))}
+    <div className="hour-row sens-row" role="radiogroup" aria-label={label}>
+      <span className="hour-label">{label}</span>
+      <div className="hour-chips" style={{ '--cols': SENS_LEVELS } as CSSProperties}>
+        {edition.ui.sens.levels.map((text, i) => (
+          <button key={text} type="button" role="radio" aria-checked={i === value} className={i === value ? 'sens-chip hour-chip on' : 'sens-chip hour-chip'} onClick={() => onChange(i)}>
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** 추위·더위 민감도 고르기. 설정창에서는 누르는 즉시 저장, 첫 방문 안내에서는 값을 위에서 들고 있다가 완료 때 저장 */
+function SensChoices({ value, onChange }: { value?: Sens; onChange?: (s: Sens) => void }) {
+  const saved = useSens()
+  const v = value ?? saved
+  const change = (next: Sens) => (onChange ? onChange(next) : setSens(next))
+  return (
+    <div className="hour-rows" role="group" aria-label={edition.ui.sens.question}>
+      <SensRow label={`🥶 ${edition.ui.sens.coldName}`} value={v.cold} onChange={(cold) => change({ ...v, cold })} />
+      <SensRow label={`🥵 ${edition.ui.sens.heatName}`} value={v.heat} onChange={(heat) => change({ ...v, heat })} />
     </div>
   )
 }
@@ -449,24 +456,6 @@ function PushSection({ place }: { place: Place }) {
   )
 }
 
-/** 설정창용 체감 고르기: 5칸 눈금 + 고른 문구 한 줄 */
-function SensScale() {
-  const level = useSensLevel()
-  const levels = edition.ui.sens.levels
-  return (
-    <>
-      <div className="sens-scale" role="radiogroup" aria-label={edition.ui.sens.question}>
-        <span aria-hidden="true">🥶</span>
-        {levels.map((label, i) => (
-          <button key={label} type="button" role="radio" aria-checked={i === level} aria-label={label} className={i === level ? 'on' : ''} onClick={() => setSensLevel(i)} />
-        ))}
-        <span aria-hidden="true">🥵</span>
-      </div>
-      <div className="sens-current">{levels[level]}</div>
-    </>
-  )
-}
-
 /** 상단 설정 버튼으로 여는 설정창: 바꾸는 즉시 저장 */
 function SettingsSheet({ place, onClose }: { place: Place; onClose: () => void }) {
   useEffect(() => {
@@ -491,7 +480,7 @@ function SettingsSheet({ place, onClose }: { place: Place; onClose: () => void }
         </section>
         <section className="set-card">
           <h3>{edition.ui.sens.title}</h3>
-          <SensScale />
+          <SensChoices />
           <p className="set-hint">{edition.ui.sens.hint}</p>
         </section>
         <PushSection place={place} />
@@ -504,17 +493,17 @@ function SettingsSheet({ place, onClose }: { place: Place; onClose: () => void }
 function SensSheet() {
   const saved = useCommute()
   const [draft, setDraft] = useState<Commute>(saved)
-  const [sens, setSens] = useState(SENS_DEFAULT)
+  const [sens, setSensDraft] = useState<Sens>(SENS_DEFAULT)
   const finish = () => {
     setCommute(draft)
-    setSensLevel(sens) // 첫 방문 안내는 이걸로 닫힌다
+    setSens(sens) // 첫 방문 안내는 이걸로 닫힌다
   }
   return (
     <div className="sens-sheet" role="dialog" aria-label={edition.ui.commuteSet.title(edition.commute.morning.title, edition.commute.evening.title)}>
       <strong>{edition.ui.commuteSet.title(edition.commute.morning.title, edition.commute.evening.title)}</strong>
       <CommuteChoices value={draft} onChange={setDraft} />
       <strong className="sheet-sub">{edition.ui.sens.question}</strong>
-      <SensChoices value={sens} onChange={setSens} />
+      <SensChoices value={sens} onChange={setSensDraft} />
       <p>{edition.ui.sens.sheetDesc}</p>
       <button type="button" className="sheet-done" onClick={finish}>
         {edition.ui.commuteSet.done}

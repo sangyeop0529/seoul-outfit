@@ -2,11 +2,11 @@ import type { Condition, Outfit, Weather } from '../types'
 import { edition } from '../editions'
 import { isRain, isSnow } from './weatherCode'
 import type { AirGrade } from './air'
-import { getSensBias, getSensLevel, SENS_DEFAULT } from './sensitivity'
+import { getSens, sensBias } from './sensitivity'
 
 /** 기온에 맞는 옷차림 구간 (구간표가 실제 기온 기준이라 체감온도가 아닌 기온을 넣는다) */
 export function getTier(temp: number) {
-  const adj = temp + getSensBias() // 내 체감 보정 (보통이면 0)
+  const adj = temp + sensBias(temp) // 내 체감 보정 (보통이면 0)
   return edition.tiers.find((t) => adj >= t.min)!
 }
 
@@ -28,7 +28,7 @@ function imageCandidates(tierIndex: number, condition: Condition): string[] {
 
 /** dustGrade: 미세먼지 등급 (미세먼지를 쓰는 버전에서만) */
 export function recommendOutfit(w: Weather, dustGrade?: AirGrade): Outfit {
-  const adj = w.temp + getSensBias()
+  const adj = w.temp + sensBias(w.temp)
   const tierIndex = edition.tiers.findIndex((t) => adj >= t.min)
   const tier = edition.tiers[tierIndex]
   const t = edition.tips
@@ -41,7 +41,13 @@ export function recommendOutfit(w: Weather, dustGrade?: AirGrade): Outfit {
   else if (w.precipitation > 0 || w.rainChance >= 50) tips.push(t.rain(w.rainChance))
   else if (w.rainChance >= 30) tips.push(t.maybeRain(w.rainChance))
 
-  if (getSensLevel() !== SENS_DEFAULT) tips.push(t.sensApplied(edition.ui.sens.levels[getSensLevel()]))
+  // 지금 기온에서 실제로 보정이 적용될 때만 안내 (추위 보정이면 추위 설정, 더위 보정이면 더위 설정을 보여준다)
+  const bias = sensBias(w.temp)
+  if (bias !== 0) {
+    const { cold, heat } = getSens()
+    const s = edition.ui.sens
+    tips.push(t.sensApplied(bias < 0 ? `${s.coldName} ${s.levels[cold]}` : `${s.heatName} ${s.levels[heat]}`))
+  }
 
   const gap = w.todayMax - w.todayMin
   if (gap >= 10) tips.push(t.bigGap(Math.round(gap)))

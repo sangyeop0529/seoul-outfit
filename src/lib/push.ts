@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { edition } from '../editions'
 import type { Place } from '../types'
 import { getCommute } from './commute'
-import { getSensBias } from './sensitivity'
+import { COLD_BIAS, getSens, HEAT_BIAS } from './sensitivity'
 
 /**
  * 출근 전 알림 (Web Push). 켜면 이 기기의 구독 정보와 설정(위치·시간·체감 보정·옷 구간)을 서버에 보내 두고,
@@ -98,7 +98,9 @@ function body(sub: PushSubscription, place: Place) {
     lon: Math.round(place.lon * 100) / 100,
     am,
     lead: state.lead,
-    sens: getSensBias(),
+    sens: 0, // 이전 방식(하나의 보정값). 새 방식은 아래 cold·heat를 쓴다
+    cold: COLD_BIAS[getSens().cold],
+    heat: HEAT_BIAS[getSens().heat],
     tiers: edition.tiers.map((t) => ({ min: Number.isFinite(t.min) ? t.min : -1000, headline: t.headline })),
     msg: messages(),
   }

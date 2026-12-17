@@ -58,7 +58,9 @@ export interface UiText {
   sens: {
     title: string // 하단 설정 이름
     question: string
-    levels: [string, string, string, string, string] // 추위 많이 탐 ~ 더위 많이 탐
+    coldName: string // 예: 추위
+    heatName: string // 예: 더위
+    levels: [string, string, string] // 보통 / 조금 / 많이
     hint: string
     sheetDesc: string // 첫 방문 안내 설명
     skip: string
