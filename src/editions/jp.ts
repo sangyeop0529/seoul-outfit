@@ -9,20 +9,18 @@ export const jp: Edition = {
   weather: 'jma',
   timezone: 'Asia/Tokyo',
   cities: JP_CITIES,
-  // 옷 구성은 일본 2026 가을·겨울 트렌드(클래식·테일러드·플라이트 재킷·더플 등)를 반영한 그림과 같다
+  // 그림은 한국판과 같은 16장(outfits)을 쓴다. 첫 이름은 구간 대표 옷, 나머지는 그림에 그려진 옷
   tiers: [
-    { min: 28, label: 'とても暑い', headline: 'とにかく涼しく着よう', items: ['リネンシャツ', 'ノースリーブワンピース', 'ショートパンツ', 'サンダル'], image: 'jp_01' },
-    { min: 23, label: '暑い', headline: '半袖で十分', items: ['半袖Tシャツ', 'カーゴショーツ', 'サテンスカート', 'スニーカー'], image: 'jp_02' },
-    { min: 20, label: '暖かい', headline: '薄手の羽織りを一枚', items: ['クレリックシャツ', 'カーディガン', 'スリムパンツ', 'ローファー'], image: 'jp_03' },
-    { min: 17, label: '過ごしやすい', headline: 'ニットの季節', items: ['ニット', 'ニットベスト', 'カーゴパンツ', 'プリーツスカート'], image: 'jp_04' },
-    { min: 12, label: '少し肌寒い', headline: 'ジャケットを羽織ろう', items: ['テーラードジャケット', 'ナポレオンジャケット', 'デニム', 'スニーカー'], image: 'jp_05' },
-    { min: 9, label: '肌寒い', headline: 'トレンチやMA-1の出番', items: ['フライトジャケット', 'トレンチコート', 'ニット', 'ローファー'], image: 'jp_06' },
-    { min: 5, label: '寒い', headline: 'コートを着て出かけよう', items: ['ダッフルコート', 'チェスターコート', 'タートルネック', 'ブーツ'], image: 'jp_07' },
-    { min: -Infinity, label: 'とても寒い', headline: 'ダウンを着て出かけよう', items: ['ダウンジャケット', 'ロングダウン', 'ニット帽', 'マフラー'], image: 'jp_08' },
+    { min: 28, label: 'とても暑い', headline: 'とにかく涼しく着よう', items: ['リネンシャツ', 'ノースリーブワンピース', 'ショートパンツ', 'サンダル'], image: 'outfit_01' },
+    { min: 23, label: '暑い', headline: '半袖で十分', items: ['半袖Tシャツ', 'バミューダパンツ', 'ミディスカート', 'スニーカー'], image: 'outfit_02' },
+    { min: 20, label: '暖かい', headline: '薄手の羽織りを一枚', items: ['カーディガン', 'シャツ', 'ワイドパンツ', 'ローファー'], image: 'outfit_03' },
+    { min: 17, label: '過ごしやすい', headline: 'スウェットでちょうどいい', items: ['スウェット', 'ハーフジップ', 'プリーツスカート', 'スニーカー'], image: 'outfit_04' },
+    { min: 12, label: '少し肌寒い', headline: 'ジャケットを羽織ろう', items: ['デニムジャケット', 'ミリタリージャケット', 'パーカー', 'スニーカー'], image: 'outfit_05' },
+    { min: 9, label: '肌寒い', headline: 'トレンチやブルゾンの出番', items: ['トレンチコート', 'ブルゾン', 'ニット', 'ローファー'], image: 'outfit_06' },
+    { min: 5, label: '寒い', headline: 'コートを着て出かけよう', items: ['チェスターコート', 'ムートンジャケット', 'タートルネック', 'ブーツ'], image: 'outfit_07' },
+    { min: -Infinity, label: 'とても寒い', headline: 'ダウンを着て出かけよう', items: ['ダウンジャケット', 'ロングダウン', 'ニット帽', 'マフラー'], image: 'outfit_08' },
   ],
-  imageDir: 'outfits-jp',
-  // 日本版の絵が入るまでは同じ段階の韓国版の絵を使う
-  fallbackImages: { dir: 'outfits', names: ['outfit_01', 'outfit_02', 'outfit_03', 'outfit_04', 'outfit_05', 'outfit_06', 'outfit_07', 'outfit_08'] },
+  imageDir: 'outfits',
   figureAlt: (label) => `${label}日の服装をしたカップルのイラスト`,
   commute: {
     heading: '通勤',
@@ -33,10 +31,9 @@ export const jp: Edition = {
   shortWear: {
     リネンシャツ: 'リネン',
     半袖Tシャツ: '半袖',
-    クレリックシャツ: 'シャツ',
-    テーラードジャケット: 'ジャケ',
-    フライトジャケット: 'MA-1',
-    ダッフルコート: 'コート',
+    デニムジャケット: 'デニム',
+    トレンチコート: 'トレンチ',
+    チェスターコート: 'コート',
     ダウンジャケット: 'ダウン',
   },
   tips: {
