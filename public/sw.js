@@ -14,7 +14,7 @@ self.addEventListener('push', (e) => {
     self.registration.showNotification(d.title || '오늘 뭐 입지', {
       body: d.body || '',
       icon: d.icon || '/icon-192.png',
-      badge: d.badge || d.icon || '/icon-192.png',
+      badge: d.badge || '/badge.png', // 상단바 작은 아이콘: 투명 배경 흰색 모양이어야 흰 네모로 안 보인다
       tag: 'commute',
       data: { url: d.url || '/' },
     }),

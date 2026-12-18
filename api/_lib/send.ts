@@ -39,7 +39,7 @@ export async function runSend(subs: [string, PushSub][], deps: SendDeps, force =
     const { title, body, image } = buildMessage(s, w.temp, w.rainChance)
     let status: number
     try {
-      status = await deps.send(s, { title, body, icon: image ? `${s.origin}${image}` : `${s.origin}${s.icon}`, badge: `${s.origin}${s.icon}`, url: `${s.origin}/` })
+      status = await deps.send(s, { title, body, icon: image ? `${s.origin}${image}` : `${s.origin}${s.icon}`, badge: `${s.origin}/badge.png`, url: `${s.origin}/` })
     } catch {
       result.failed++
       return
