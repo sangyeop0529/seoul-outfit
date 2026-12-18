@@ -26,7 +26,7 @@ function imageCandidates(tierIndex: number, condition: Condition): string[] {
   const base = edition.tiers[tierIndex].image
   const names = condition === 'rain' ? [`${base}_rain`, base] : [base]
   // 시즌 기간이면 가장 추운 구간은 시즌 그림을 먼저 시도 (없으면 아래 기본 그림으로 넘어간다)
-  const season = activeSeason(edition.timezone)
+  const season = activeSeason(edition.timezone, new Date(), edition.id)
   if (season && tierIndex >= edition.tiers.length - season.tiers) {
     names.unshift(...(condition === 'rain' ? [`${base}_${season.id}_rain`, `${base}_${season.id}`] : [`${base}_${season.id}`]))
   }
