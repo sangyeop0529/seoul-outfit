@@ -24,7 +24,8 @@ export interface PushSub {
 }
 
 export const SUBS_KEY = 'push:subs'
-export const SEND_WINDOW_MIN = 60 // 보낼 시각 이후 이 시간 안에만 보낸다 (예약 실행이 늦어져도 놓치지 않게)
+export const SEND_WINDOW_MIN = 60 // 보낼 시각 이후 최소 이 시간은 보낼 수 있다
+export const SEND_GRACE_MIN = 30 // 출근 시각이 지나도 이 시간까지는 보낸다 (GitHub 예약 실행이 늦거나 건너뛰어도 놓치지 않게)
 
 /** 푸시 서비스 주소만 허용 (서버가 이 주소로 요청을 보내므로 아무 주소나 받지 않는다) */
 const PUSH_HOSTS = [/(^|\.)fcm\.googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)push\.apple\.com$/, /(^|\.)notify\.windows\.com$/]
@@ -107,11 +108,12 @@ export function localNow(tz: string, ms: number): { date: string; minutes: numbe
 /** 알림을 보낼 시각(0시부터 분): 출근 시각 - 미리 알림 */
 export const notifyMinutes = (s: Pick<PushSub, 'am' | 'lead'>): number => Math.max(0, s.am * 60 - s.lead)
 
-/** 지금 보낼 차례인가: 보낼 시각이 지났고 1시간 안이며 오늘 아직 안 보냈다 */
+/** 지금 보낼 차례인가: 보낼 시각이 지났고 출근 시각+30분(최소 1시간) 안이며 오늘 아직 안 보냈다 */
 export function isDue(s: Pick<PushSub, 'tz' | 'am' | 'lead' | 'lastSent'>, ms: number): boolean {
   const n = localNow(s.tz, ms)
   const t = notifyMinutes(s)
-  return s.lastSent !== n.date && n.minutes >= t && n.minutes < t + SEND_WINDOW_MIN
+  const end = Math.max(t + SEND_WINDOW_MIN, s.am * 60 + SEND_GRACE_MIN)
+  return s.lastSent !== n.date && n.minutes >= t && n.minutes < end
 }
 
 /** 알림 제목·본문 만들기 (temp는 출근 시각의 예상 기온) */
