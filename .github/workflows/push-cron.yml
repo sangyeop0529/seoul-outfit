@@ -5,7 +5,12 @@ name: push-cron
 on:
   schedule:
     - cron: '*/15 * * * *'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '시각과 상관없이 지금 바로 모든 구독자에게 보내기 (테스트용)'
+        type: boolean
+        default: false
 
 jobs:
   send:
@@ -16,5 +21,8 @@ jobs:
         env:
           PUSH_URL: ${{ secrets.PUSH_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          FORCE: ${{ inputs.force }}
         run: |
-          curl -fsS --retry 2 --max-time 60 -H "Authorization: Bearer ${CRON_SECRET}" "${PUSH_URL%/}/api/push-send"
+          Q=""
+          if [ "$FORCE" = "true" ]; then Q="?force=1"; fi
+          curl -fsS --retry 2 --max-time 60 -H "Authorization: Bearer ${CRON_SECRET}" "${PUSH_URL%/}/api/push-send${Q}"
